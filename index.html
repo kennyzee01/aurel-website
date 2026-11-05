@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/assets/logo-mark.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f6ff" />
+    <meta name="description" content="Aurel Technologies — we solve problems through better thinking." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400&family=Playfair+Display:wght@500&display=swap"
+      rel="stylesheet"
+    />
+    <title>Aurel Technologies</title>
+    <!-- Theme, applied before first paint so a saved dark choice never flashes light. Light is the default (the system
+         preference is not followed). The choice lives in localStorage; see theme.ts. -->
+    <script>
+      (function () {
+        try {
+          var d = document.documentElement
+          if (localStorage.getItem('aurel-theme') === 'dark') {
+            d.setAttribute('data-theme', 'dark')
+            d.style.colorScheme = 'dark'
+            var m = document.querySelector('meta[name="theme-color"]')
+            if (m) m.setAttribute('content', '#000010')
+          }
+        } catch (e) {}
+      })()
+    </script>
+    <!-- Opening sequence gate. Plays on every load of the homepage, decided before first paint so the page never flashes.
+         data-intro: wait, build, go, then removed (see components/Preloader.tsx). -->
+    <style>
+      html[data-intro="wait"],
+      html[data-intro="build"] {
+        overflow: hidden;
+      }
+      html[data-intro="wait"] body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        background: #f0f0f0;
+      }
+      html[data-theme="dark"][data-intro="wait"] body::before {
+        background: #000010;
+      }
+      html[data-theme="dark"][data-intro="wait"] body::after {
+        background: #f0f0f0;
+      }
+      /* The opening point, in place from the first frame; the preloader's own dot takes over seamlessly. */
+      html[data-intro="wait"] body::after {
+        content: "";
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        z-index: 91;
+        width: 8px;
+        height: 8px;
+        margin: -4px 0 0 -4px;
+        border-radius: 50%;
+        background: #00003e;
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var d = document.documentElement
+          var home = (location.pathname.replace(/\/+$/, '') || '/') === '/'
+          if (home) {
+            d.setAttribute('data-intro', 'wait')
+            // If the app never starts, never leave the visitor on a blank cover.
+            setTimeout(function () {
+              if (d.getAttribute('data-intro') === 'wait') d.removeAttribute('data-intro')
+            }, 6000)
+          }
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
