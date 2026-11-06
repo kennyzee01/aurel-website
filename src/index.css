@@ -1,0 +1,2001 @@
+@import "tailwindcss";
+
+/* `dark:` utilities follow the theme attribute (theme.ts), not the system preference. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+  "Duhit" is the display face used for the AUREL wordmark in the design.
+  It is not on Google Fonts: drop the licensed file at public/fonts/Duhit-Regular.woff2
+  and it will be picked up. Until then, Playfair Display is used as a stand-in.
+*/
+@font-face {
+  font-family: "Duhit";
+  src: url("/fonts/Duhit-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+/*
+  Theme. Light is the original palette, unchanged. Dark swaps the same roles, it does not invert the page:
+    --c-page     the page itself                 --c-surface  full-width sections that sat on white
+    --c-card     cards, pills and inputs          --c-fg       text and the base of every hairline
+    --c-deep     the "dark" blocks (active chips, inverse cards)
+  Utilities (bg-page, bg-surface, bg-card, text-text-main, border-fg/10 …) read these through @theme, so a theme change
+  is one attribute on <html> (see theme.ts). Illustration colours follow --iso-* / --ep-* below.
+*/
+:root {
+  color-scheme: light;
+  --c-page: #f6f6ff;
+  --c-surface: #ffffff;
+  --c-card: #ffffff;
+  --c-fg: #000010;
+  --c-sub1: #666666;
+  --c-sub2: #808080;
+  --c-navy: #001858;
+  --c-logo: #00003e;
+  --c-indigo: #010172;
+  --c-deep: #000010;
+  --c-mark: #000000; /* the Aurel mark where it sits straight on the page */
+  --c-btn: #000000;
+  --c-btn-fg: #ffffff;
+  --c-lavender: #cfa3da;
+  --c-green: #06b211;
+  --c-tint: #e4e4f4;
+  --c-tint2: #f1f0f4;
+  --c-panel: #f7f7fb;
+  --c-panel-hover: #f4f1f8;
+  --wash-studio: #f8f3f9;
+  --wash-eng: #f2f9f2;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --c-page: #000010;
+  --c-surface: #070b1f;
+  --c-card: #10172d;
+  --c-fg: #f0f0f0;
+  --c-sub1: #a4a9bc;
+  --c-sub2: #8b90a5;
+  --c-navy: #b8c2ff;
+  --c-logo: #f0f0f0;
+  --c-indigo: #b9b9ff;
+  --c-deep: #1b2547;
+  --c-mark: #f0f0f0;
+  --c-btn: #f0f0f0;
+  --c-btn-fg: #000010;
+  --c-lavender: #d9b4e3;
+  --c-green: #2fd63d;
+  --c-tint: #0d1431;
+  --c-tint2: #131b36;
+  --c-panel: #0c1330;
+  --c-panel-hover: #141a3a;
+  --wash-studio: #161029;
+  --wash-eng: #08180f;
+}
+
+@theme {
+  /* Figma variables (ARL/*) */
+  --color-text-main: var(--c-fg);
+  --color-text-sub-1: var(--c-sub1);
+  --color-text-sub-2: var(--c-sub2);
+  --color-arl-bg: #f0f0f0;
+
+  /* Other colours used in the design */
+  --color-page: var(--c-page);
+  --color-surface: var(--c-surface);
+  --color-card: var(--c-card);
+  --color-fg: var(--c-fg);
+  --color-deep: var(--c-deep);
+  --color-tint: var(--c-tint);
+  --color-tint-2: var(--c-tint2);
+  --color-btn: var(--c-btn);
+  --color-btn-fg: var(--c-btn-fg);
+  --color-ink: #000010;
+  --color-navy: var(--c-navy);
+  --color-logo-navy: var(--c-logo);
+  --color-indigo: var(--c-indigo);
+  --color-muted: #b3b3b3;
+  --color-lilac: #a6a6ff;
+
+  /* Savora case study: values sampled from the exported Savora screens */
+  --color-sv-orange: #ed401f;
+  --color-sv-brown: #2f0d06;
+  --color-sv-lavender: #e8e2ed;
+  --color-sv-blush: #efddd8;
+  --color-sv-aqua: #daeded;
+  --color-sv-lilac: #e5d0f8;
+  --color-sv-cream: #f8f7f7;
+
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-display: "Duhit", "Playfair Display", Georgia, serif;
+  --font-jakarta: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* Anchor jumps land below the floating navbar */
+  scroll-padding-top: 88px;
+}
+
+/* While the theme changes, colours ease between the two (theme.ts adds this class for half a second). */
+.theme-shift,
+.theme-shift *,
+.theme-shift *::before,
+.theme-shift *::after {
+  transition:
+    background-color 420ms ease,
+    color 420ms ease,
+    border-color 420ms ease,
+    fill 420ms ease,
+    stroke 420ms ease,
+    box-shadow 420ms ease !important;
+}
+
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-text-main);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Start a project (/start): each question settles in; choices answer the touch; progress and the accent lines move gently. */
+.start-step {
+  animation: start-step-in 460ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes start-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.start-choice {
+  transition:
+    border-color 200ms ease,
+    background-color 200ms ease,
+    box-shadow 200ms ease,
+    color 200ms ease,
+    transform 160ms ease;
+}
+.start-choice:active {
+  transform: scale(0.985);
+}
+.start-progress {
+  transition:
+    width 600ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 400ms ease;
+}
+/* The accent line a chosen answer draws down its left edge. */
+.start-rule {
+  transition:
+    scale 420ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 400ms ease;
+}
+.start-row:active {
+  background-color: color-mix(in srgb, var(--acc) 10%, transparent);
+}
+.start-spinner {
+  animation: start-spin 0.8s linear infinite;
+}
+@keyframes start-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.start-sent-ring {
+  stroke-dasharray: 1;
+  animation: start-draw 900ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+.start-sent-tick {
+  stroke-dasharray: 1;
+  animation: start-draw 500ms 600ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes start-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .start-step,
+  .start-sent-ring,
+  .start-sent-tick {
+    animation: none;
+  }
+  .start-choice,
+  .start-progress,
+  .start-rule {
+    transition: none;
+  }
+  .start-spinner {
+    animation-duration: 2s;
+  }
+}
+
+/* Media removed in the admin (an empty source) is left out, never shown as a broken image or an empty player. */
+img:not([src]):not([srcset]),
+video:not([src]):not([poster]):not(:has(source)) {
+  display: none;
+}
+
+/* Hero cursor messages: the text opens from its centre and settles into place. */
+.hero-msg {
+  opacity: 0;
+  clip-path: inset(0 50% 0 50%);
+  transform: translateY(6px);
+  filter: blur(3px);
+  transition:
+    opacity 360ms ease,
+    clip-path 640ms cubic-bezier(0.2, 0, 0, 1),
+    transform 640ms cubic-bezier(0.2, 0, 0, 1),
+    filter 480ms ease;
+}
+.hero-msg[data-state="shown"] {
+  opacity: 1;
+  clip-path: inset(0 0 0 0);
+  transform: none;
+  filter: none;
+  animation: hero-msg-float 6s ease-in-out infinite;
+}
+@keyframes hero-msg-float {
+  50% {
+    translate: 0 -2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-msg,
+  .hero-msg[data-state="shown"] {
+    clip-path: none;
+    transform: none;
+    filter: none;
+    animation: none;
+    transition: opacity 300ms ease;
+  }
+}
+
+/* Navbar: the floating pill drops in; the docked bar fades back into its slot. */
+.nav-float-in {
+  animation: nav-float-in 420ms cubic-bezier(0.2, 0, 0, 1);
+}
+.nav-dock-in {
+  animation: nav-dock-in 320ms ease;
+}
+@keyframes nav-float-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.98);
+  }
+}
+@keyframes nav-dock-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-float-in,
+  .nav-dock-in {
+    animation-name: nav-dock-in;
+  }
+}
+
+/*
+  Homepage hero entrance, played once on load (transform and opacity only; nothing re-triggers on scroll).
+  Order: nav, heading words, paragraph words, pill, artwork, buttons. --d is each element's start delay.
+  Motion is opt-in, so reduced motion gets the static hero. `backwards` fill leaves no transform behind afterwards.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .hero-nav-in {
+    animation: hero-nav-in 650ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .hero-word {
+    animation: hero-word 750ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards;
+  }
+  .hero-pop {
+    animation: hero-pop 650ms cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms) backwards;
+  }
+  .hero-art-in {
+    animation: hero-pop 1000ms cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms) backwards;
+  }
+  /* The word rise for a whole element (eyebrows, labels, facts). Shared with every page: see components/Motion.tsx. */
+  .hero-rise {
+    animation: hero-word 750ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards;
+  }
+  /* Blocks further down a page (<Enter>) hold their entrance in its first frame until they come into view. */
+  /* Letter by letter (Letters, Motion.tsx): each letter forms from twice its size, quick and without overshoot. */
+  .hero-letter {
+    animation: hero-letter 320ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) backwards;
+  }
+  .rv:not([data-in]) :is(.hero-word, .hero-rise, .hero-pop, .hero-art-in, .hero-letter) {
+    animation-play-state: paused;
+  }
+}
+@keyframes hero-letter {
+  from {
+    opacity: 0;
+    scale: 2;
+  }
+}
+/* Letters and their word wrappers are inline-blocks, which don't inherit an underline from their parent: carry it through. */
+.hero-letters,
+.hero-letter-word,
+.hero-letter {
+  text-decoration: inherit;
+}
+/* Phones: words travel a little less, so a long line never looks like it is dropping in from the line below. */
+@media (max-width: 639px) {
+  .hero-word,
+  .hero-rise {
+    --rise: 16px;
+  }
+}
+@keyframes hero-nav-in {
+  from {
+    opacity: 0;
+    translate: 0 -30px;
+  }
+}
+@keyframes hero-word {
+  from {
+    opacity: 0;
+    translate: 0 var(--rise, 24px);
+  }
+}
+@keyframes hero-pop {
+  from {
+    opacity: 0;
+    scale: 0;
+  }
+}
+
+/*
+  Preloader (components/Preloader.tsx): "from thought to form". A point becomes drafting axes and a frame. The Aurel
+  mark's two own shapes then appear apart: the peak as Studio (lavender, trailing layered copies of itself) and the
+  body as Engineering (navy, on fine green rails). They converge and lock into the real mark (the peak turns navy).
+  Beneath it the statement "Good thinking changes everything." rises word by word. The mark traces as hairlines, then its
+  solid fill sweeps in on the lock. Twelve panels (six lavender, six navy) then grow over it and break apart, each on its own
+  path, to reveal the page. Everything is placed
+  from the mark's own size (--w) along one axis (--ax/--ay: horizontal on wide screens, vertical on phones), so
+  phones get the same sequence turned 90°. While html[data-intro] is wait or build the hero entrance is held and
+  released as the panels part.
+  Timeline (ms): 0 point · 150 axes · 350 frame · 480 statement · 520 outlines trace · 1300 converge · 1950 fill sweeps
+  (lock) · 2800 hold ends · then +380 panels cover · +540 break apart · +1600 clear.
+*/
+html[data-intro="wait"] :is(.hero-nav-in, .hero-word, .hero-pop, .hero-art-in),
+html[data-intro="build"] :is(.hero-nav-in, .hero-word, .hero-pop, .hero-art-in) {
+  animation-play-state: paused;
+}
+.pl-root {
+  --pl-bg: #f0f0f0; /* the page cover and the navy ink; dark mode swaps them */
+  --pl-ink: #00003e;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  --ax: 1; /* approach axis: peak arrives from -axis, body from +axis */
+  --ay: 0;
+  --ox: 0; /* panels part along the perpendicular */
+  --oy: 1;
+  --w: clamp(96px, 11vw, 160px);
+  --dist: calc(var(--w) * 1.9);
+  --gap: calc(var(--w) * 0.17);
+}
+@media (max-width: 639px) {
+  .pl-root {
+    --ax: 0;
+    --ay: 1;
+    --ox: 1;
+    --oy: 0;
+    --w: min(34vw, 132px);
+    --dist: calc(var(--w) * 1.25);
+  }
+}
+.pl-root[data-phase="exit"] {
+  pointer-events: none;
+}
+:root[data-theme="dark"] .pl-root {
+  --pl-bg: #000010;
+  --pl-ink: #f0f0f0;
+}
+.pl-canvas {
+  position: absolute;
+  inset: 0;
+  background: var(--pl-bg);
+}
+.pl-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--w);
+  aspect-ratio: 42.3073 / 38.8664;
+  transform: translate(-50%, -50%);
+}
+.pl-canvas i {
+  position: absolute;
+  display: block;
+}
+/* Scene 1: the point (also drawn by the page cover in index.html, so it is there from the first frame), then axes. */
+.pl-dot {
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--pl-ink);
+}
+.pl-axis {
+  background: color-mix(in srgb, var(--pl-ink) 16%, transparent);
+}
+.pl-axis-h {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  transform-origin: 50% 50%;
+}
+.pl-axis-v {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  transform-origin: 50% 50%;
+}
+/* The frame around the mark's footprint, drawn clockwise from the top-left corner. */
+.pl-fr {
+  background: color-mix(in srgb, var(--pl-ink) 50%, transparent);
+}
+.pl-fr-t {
+  top: calc(var(--w) * -0.45);
+  left: calc(var(--w) * -0.45);
+  right: calc(var(--w) * -0.45);
+  height: 1px;
+  transform-origin: 0 50%;
+}
+.pl-fr-r {
+  top: calc(var(--w) * -0.45);
+  bottom: calc(var(--w) * -0.45);
+  right: calc(var(--w) * -0.45);
+  width: 1px;
+  transform-origin: 50% 0;
+}
+.pl-fr-b {
+  bottom: calc(var(--w) * -0.45);
+  left: calc(var(--w) * -0.45);
+  right: calc(var(--w) * -0.45);
+  height: 1px;
+  transform-origin: 100% 50%;
+}
+.pl-fr-l {
+  top: calc(var(--w) * -0.45);
+  bottom: calc(var(--w) * -0.45);
+  left: calc(var(--w) * -0.45);
+  width: 1px;
+  transform-origin: 50% 100%;
+}
+/* Scene 2/3: the two systems, each laid out in the mark's own box so the pieces land exactly where the mark sits. */
+.pl-sys {
+  position: absolute;
+  inset: 0;
+}
+.pl-piece {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pl-stu {
+  color: var(--pl-ink); /* after the lock the peak is the mark's own navy */
+}
+.pl-eng {
+  color: var(--pl-ink);
+}
+.pl-echo {
+  color: #cfa3da;
+  opacity: 0;
+}
+.pl-peak {
+  color: var(--pl-ink);
+}
+.pl-rail {
+  position: absolute;
+  background: color-mix(in srgb, var(--pl-ink) 30%, transparent);
+}
+.pl-rail[data-g] {
+  background: #06b211;
+}
+.pl-label {
+  position: absolute;
+  top: calc(100% + 16px);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "Geist Mono", ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  color: var(--pl-ink);
+  opacity: 0;
+}
+.pl-label::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--c);
+}
+.pl-eng .pl-rail {
+  /* wide: horizontal rails trail outward to the right of the body; phones: vertical rails trail below it */
+  left: 100%;
+  width: calc(var(--w) * 1.25);
+  height: 1px;
+  transform-origin: 0 50%;
+}
+.pl-eng .pl-rail:nth-of-type(1) {
+  top: 24%;
+}
+.pl-eng .pl-rail:nth-of-type(2) {
+  top: 52%;
+}
+.pl-eng .pl-rail:nth-of-type(3) {
+  top: 80%;
+}
+@media (max-width: 639px) {
+  .pl-eng .pl-rail {
+    left: auto;
+    width: 1px;
+    height: calc(var(--w) * 0.5);
+    transform-origin: 50% 0;
+  }
+  .pl-eng .pl-rail:nth-of-type(1) {
+    top: 100%;
+    left: 24%;
+  }
+  .pl-eng .pl-rail:nth-of-type(2) {
+    top: 100%;
+    left: 52%;
+  }
+  .pl-eng .pl-rail:nth-of-type(3) {
+    top: 100%;
+    left: 80%;
+  }
+  .pl-label {
+    top: 50%;
+    left: calc(100% + 14px);
+    translate: 0 -50%;
+  }
+}
+/* The statement: each word rises from behind its own mask line. */
+.pl-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(56px, 15vh, 150px);
+  margin: 0;
+  padding: 0 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.28em;
+  font-family: "Geist", system-ui, sans-serif;
+  font-size: clamp(22px, 2.9vw, 40px);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--pl-ink);
+  text-align: center;
+}
+.pl-w {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.14em; /* room for descenders inside the mask */
+  margin-bottom: -0.14em;
+}
+.pl-w > span {
+  display: block;
+}
+.pl-pc {
+  position: absolute;
+  inset: 0;
+}
+.pl-ol path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.35;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+.pl-peak .pl-ol {
+  color: #cfa3da; /* traced in the Studio lavender, inked navy as it locks */
+}
+/*
+  Scene 5: twelve panels, six lavender on the near half and six navy on the far half, tiled edge to edge so they read as
+  the two big halves until they move. Each panel is placed in "main" (along the approach axis, 0-100) and "cross"
+  coordinates, so phones get the same tiling turned 90 degrees. Each also carries its own motion (see Preloader.tsx):
+  --cd when it grows over the composition, --o the cross-axis edge it grows from, --pd when it leaves, and either
+  a slide (--tm along the axis, --tc across it, in % of its own size) or a retract (data-k="shrink").
+*/
+.pl-root {
+  --sw: inset(0 100% 0 0); /* the fill sweeps in along the approach axis */
+  --c0: 1 0; /* panels grow from the axis, perpendicular to it */
+}
+.pl-sheet {
+  position: absolute;
+  left: calc(var(--m) * 1%);
+  width: calc(var(--mw) * 1% + 1px);
+  top: calc(var(--c) * 1%);
+  height: calc(var(--ch) * 1% + 1px);
+  scale: var(--c0);
+  transform-origin: 50% var(--o);
+  --part: pl-move;
+}
+.pl-sheet[data-k="shrink"] {
+  --part: pl-shrink;
+}
+.pl-l {
+  background: #cfa3da;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.34); /* fine joints, so the twelve read as panels */
+}
+.pl-r {
+  background: #001756;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+/* the thin green divider at the centre: sits above the panels and goes as they begin to part */
+.pl-seam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: #06b211;
+  scale: var(--c0);
+}
+@media (max-width: 639px) {
+  .pl-root {
+    --sw: inset(0 0 100% 0);
+    --c0: 0 1;
+  }
+  .pl-sheet {
+    left: calc(var(--c) * 1%);
+    width: calc(var(--ch) * 1% + 1px);
+    top: calc(var(--m) * 1%);
+    height: calc(var(--mw) * 1% + 1px);
+    transform-origin: var(--o) 50%;
+  }
+  .pl-seam {
+    top: 50%;
+    bottom: auto;
+    left: 0;
+    right: 0;
+    width: auto;
+    height: 2px;
+    margin: -1px 0 0;
+  }
+  .pl-line {
+    bottom: clamp(40px, 9vh, 90px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pl-axis-h {
+    animation: pl-draw-x 650ms cubic-bezier(0.65, 0, 0.35, 1) 150ms backwards;
+  }
+  .pl-axis-v {
+    animation: pl-draw-y 650ms cubic-bezier(0.65, 0, 0.35, 1) 220ms backwards;
+  }
+  .pl-fr-t {
+    animation: pl-draw-x 260ms cubic-bezier(0.65, 0, 0.35, 1) 350ms backwards;
+  }
+  .pl-fr-r {
+    animation: pl-draw-y 260ms cubic-bezier(0.65, 0, 0.35, 1) 450ms backwards;
+  }
+  .pl-fr-b {
+    animation: pl-draw-x 260ms cubic-bezier(0.65, 0, 0.35, 1) 550ms backwards;
+  }
+  .pl-fr-l {
+    animation: pl-draw-y 260ms cubic-bezier(0.65, 0, 0.35, 1) 650ms backwards;
+  }
+  .pl-dot {
+    animation: pl-dot-out 300ms ease 650ms forwards;
+  }
+  /* Statement: words rise from below their mask, fading up, 130ms apart. */
+  .pl-w > span {
+    animation: pl-word-in 950ms cubic-bezier(0.16, 1, 0.3, 1) calc(480ms + var(--i) * 130ms) backwards;
+  }
+  /* The pieces appear as hairlines at their starting positions, trace themselves, then converge together. */
+  .pl-stu {
+    animation:
+      pl-fade-in 250ms ease 520ms backwards,
+      pl-stu-conv 650ms cubic-bezier(0.65, 0, 0.35, 1) 1300ms backwards;
+  }
+  .pl-eng {
+    animation:
+      pl-fade-in 250ms ease 600ms backwards,
+      pl-eng-conv 650ms cubic-bezier(0.65, 0, 0.35, 1) 1300ms backwards;
+  }
+  .pl-stu .pl-ol path {
+    animation: pl-trace 800ms cubic-bezier(0.65, 0, 0.35, 1) 520ms backwards;
+  }
+  .pl-eng .pl-ol path {
+    animation: pl-trace 800ms cubic-bezier(0.65, 0, 0.35, 1) 600ms backwards;
+  }
+  /* The lock: the solid mark sweeps in along the approach axis, the stage settles a hair larger and back. */
+  .pl-peak .pl-ol {
+    animation: pl-ink 300ms ease 1950ms backwards;
+  }
+  .pl-stu .pl-peak .pl-fl {
+    animation: pl-sweep 560ms cubic-bezier(0.65, 0, 0.35, 1) 1950ms backwards;
+  }
+  .pl-eng > .pl-pc .pl-fl {
+    animation: pl-sweep 560ms cubic-bezier(0.65, 0, 0.35, 1) 2040ms backwards;
+  }
+  .pl-stage {
+    animation: pl-settle 900ms cubic-bezier(0.45, 0, 0.2, 1) 1950ms backwards;
+  }
+  .pl-echo {
+    animation:
+      pl-echo-o 1300ms linear 900ms backwards,
+      pl-echo-conv 650ms cubic-bezier(0.65, 0, 0.35, 1) calc(1300ms + var(--e) * 45ms) backwards;
+  }
+  .pl-rail {
+    animation: pl-rail 1250ms cubic-bezier(0.65, 0, 0.35, 1) calc(750ms + var(--r) * 90ms) both;
+  }
+  .pl-label {
+    animation: pl-label 900ms ease 800ms backwards;
+    opacity: 0;
+  }
+  /* Exit: the statement lifts away, panels grow over the composition from its axis, then break apart. */
+  .pl-root[data-phase="exit"] .pl-w > span {
+    animation: pl-word-out 420ms cubic-bezier(0.7, 0, 0.84, 0) calc(var(--i) * 40ms) forwards;
+  }
+  .pl-root[data-phase="exit"] .pl-canvas {
+    animation: pl-hide 1ms linear 560ms forwards;
+  }
+  .pl-root[data-phase="exit"] .pl-sheet {
+    animation:
+      pl-cover 380ms cubic-bezier(0.65, 0, 0.35, 1) var(--cd) forwards,
+      var(--part) 800ms cubic-bezier(0.7, 0, 0.2, 1) var(--pd) forwards;
+  }
+  .pl-root[data-phase="exit"] .pl-seam {
+    animation:
+      pl-cover 380ms cubic-bezier(0.65, 0, 0.35, 1) forwards,
+      pl-hide 300ms ease 540ms forwards;
+  }
+}
+@keyframes pl-draw-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pl-draw-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes pl-dot-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pl-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pl-word-in {
+  from {
+    opacity: 0;
+    translate: 0 105%;
+  }
+}
+@keyframes pl-word-out {
+  to {
+    opacity: 0;
+    translate: 0 -105%;
+  }
+}
+@keyframes pl-trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pl-sweep {
+  from {
+    clip-path: var(--sw);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes pl-settle {
+  50% {
+    scale: 1.035;
+  }
+}
+@keyframes pl-stu-conv {
+  from {
+    translate: calc(var(--ax) * var(--dist) * -1) calc(var(--ay) * var(--dist) * -1);
+  }
+}
+@keyframes pl-eng-conv {
+  from {
+    translate: calc(var(--ax) * var(--dist)) calc(var(--ay) * var(--dist));
+  }
+}
+@keyframes pl-echo-conv {
+  from {
+    translate: calc(var(--ax) * var(--e) * var(--gap) * -1) calc(var(--ay) * var(--e) * var(--gap) * -1);
+  }
+}
+@keyframes pl-echo-o {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: var(--eo);
+  }
+  62% {
+    opacity: var(--eo);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes pl-ink {
+  from {
+    color: #cfa3da;
+  }
+}
+@keyframes pl-rail {
+  0% {
+    scale: 0 0;
+  }
+  25% {
+    scale: 1 1;
+  }
+  70% {
+    scale: 1 1;
+  }
+  100% {
+    scale: 0 0;
+  }
+}
+@keyframes pl-label {
+  0% {
+    opacity: 0;
+  }
+  25%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes pl-hide {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pl-cover {
+  to {
+    scale: 1 1;
+  }
+}
+@keyframes pl-move {
+  to {
+    translate: calc(var(--ax) * var(--tm) * 1% + var(--ay) * var(--tc) * 1%)
+      calc(var(--ay) * var(--tm) * 1% + var(--ax) * var(--tc) * 1%);
+  }
+}
+@keyframes pl-shrink {
+  to {
+    scale: var(--c0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* A still of the finished mark, then a short fade. */
+  .pl-echo,
+  .pl-rail,
+  .pl-label,
+  .pl-dot,
+  .pl-line,
+  .pl-ol,
+  .pl-seam,
+  .pl-sheet {
+    display: none;
+  }
+  .pl-root {
+    transition: opacity 300ms ease;
+  }
+  .pl-root[data-phase="exit"] {
+    opacity: 0;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Case studies: one-time entrance on load (.cs-enter*) and on scroll (.cs-reveal, see useReveal). */
+.cs-enter {
+  animation: cs-enter 1000ms cubic-bezier(0.2, 0, 0, 1) var(--d, 0ms) both;
+}
+.cs-enter-rise {
+  animation: cs-rise 1400ms cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms) both;
+}
+.cs-enter-wipe {
+  animation: cs-wipe 1200ms cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0ms) both;
+}
+@keyframes cs-enter {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+}
+@keyframes cs-rise {
+  from {
+    opacity: 0;
+    translate: 0 96px;
+  }
+}
+@keyframes cs-wipe {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.cs-reveal {
+  opacity: 0;
+  translate: 0 32px;
+  transition:
+    opacity 900ms cubic-bezier(0.2, 0, 0, 1) var(--d, 0ms),
+    translate 1100ms cubic-bezier(0.2, 0, 0, 1) var(--d, 0ms),
+    scale 700ms cubic-bezier(0.34, 1.4, 0.64, 1) var(--d, 0ms),
+    clip-path 1200ms cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0ms);
+}
+.cs-reveal[data-variant="fade"] {
+  translate: none;
+}
+.cs-reveal[data-variant="pop"] {
+  translate: none;
+  scale: 0.4;
+}
+.cs-reveal[data-variant="clip"] {
+  opacity: 1;
+  translate: none;
+  clip-path: inset(0 0 100% 0);
+}
+.cs-reveal[data-shown] {
+  opacity: 1;
+  translate: none;
+  scale: none;
+}
+.cs-reveal[data-variant="clip"][data-shown] {
+  clip-path: inset(0 0 0 0);
+}
+
+.cs-bg {
+  transition: background-color 800ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-enter,
+  .cs-enter-rise,
+  .cs-enter-wipe {
+    animation: none;
+  }
+  .cs-reveal,
+  .cs-reveal[data-variant] {
+    opacity: 1;
+    translate: none;
+    scale: none;
+    clip-path: none;
+    transition: none;
+  }
+  .cs-bg {
+    transition: none;
+  }
+}
+
+/*
+  Division page heroes: the accent panel opens on load the way the homepage reveals each division.
+  Studio grows a triangle out of the Aurel mark; Engineering grows a ringed circle from the centre.
+*/
+.hero-tri {
+  animation: hero-tri 1500ms cubic-bezier(0.65, 0, 0.35, 1) 250ms both;
+}
+@keyframes hero-tri {
+  from {
+    clip-path: polygon(50% calc(50% - 34px), calc(50% + 37px) calc(50% + 33px), calc(50% - 37px) calc(50% + 33px));
+  }
+  to {
+    clip-path: polygon(50% -160%, 290% 260%, -190% 260%);
+  }
+}
+.hero-mark-out {
+  opacity: 0;
+  animation: hero-mark-out 700ms ease 650ms backwards;
+}
+@keyframes hero-mark-out {
+  from {
+    opacity: 1;
+  }
+}
+.hero-ring {
+  width: 150cqmax;
+  animation: hero-ring 1500ms cubic-bezier(0.65, 0, 0.35, 1) 250ms both;
+}
+@keyframes hero-ring {
+  from {
+    width: 56px;
+  }
+}
+
+/* The distribution board marker on the electrical plan. */
+.plan-pulse {
+  animation: plan-pulse 1800ms ease-in-out infinite;
+}
+@keyframes plan-pulse {
+  50% {
+    scale: 1.18;
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-tri,
+  .hero-ring,
+  .hero-mark-out,
+  .plan-pulse {
+    animation: none;
+  }
+}
+
+/* Page changes: the old page fades out, the new one settles in (browsers with View Transitions). */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: vt-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  ::view-transition-new(root) {
+    animation: vt-in 560ms cubic-bezier(0.2, 0, 0, 1) 80ms both;
+  }
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+/* "Now playing" previews: the active progress segment fills while its item plays. */
+.np-fill {
+  width: 0;
+  animation-name: np-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes np-fill {
+  to {
+    width: 100%;
+  }
+}
+.np-caption {
+  animation: np-caption 700ms cubic-bezier(0.2, 0, 0, 1) 150ms both;
+}
+@keyframes np-caption {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .np-caption {
+    animation: none;
+  }
+}
+
+/* Homepage "Keep scrolling" cue: the arrow drifts down a few pixels and back, slowly. */
+.scroll-cue {
+  animation: scroll-cue 2.8s ease-in-out infinite;
+}
+@keyframes scroll-cue {
+  50% {
+    translate: 0 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-cue {
+    animation: none;
+  }
+}
+
+/* Featured-work player: a new project (or a division's list) fades in. */
+.fp-swap {
+  animation: fp-swap 600ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes fp-swap {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-swap {
+    animation: none;
+  }
+}
+
+/*
+  Intro wireframe: a band of light that climbs the building on a loop (see WireframeStructure in Intro.tsx).
+  There is one drawing and nothing moves it. Its mask is a tall gradient (three times the drawing's height):
+  60% everywhere, the drawing's usual opacity, except for a soft band at full strength. Sliding the mask from its
+  top third to its bottom third carries that band from below the building to above it, so only the lines'
+  strength changes. The band sits wholly inside the middle third, so the loop restarts on the plain 60% state
+  with no jump. The short ramp is the light arriving and the long one is it fading behind.
+*/
+.building-light__art {
+  --light-mask: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.6) 0%,
+    rgb(0 0 0 / 0.6) 36%,
+    #000 41%,
+    #000 44%,
+    rgb(0 0 0 / 0.6) 62%,
+    rgb(0 0 0 / 0.6) 100%
+  );
+  mask-image: var(--light-mask);
+  -webkit-mask-image: var(--light-mask);
+  mask-size: 100% 300%;
+  -webkit-mask-size: 100% 300%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-position: 50% 0%;
+  -webkit-mask-position: 50% 0%;
+  animation: building-light-mask 6.5s linear infinite paused;
+}
+/* A faint lavender-white glow in the air behind the lines, riding with the band. A feathered ellipse with no lines of its own. */
+.building-light__glow {
+  background: radial-gradient(ellipse 58% 13% at 50% 50%, rgb(255 255 255 / 0.55), rgb(226 222 255 / 0.28) 45%, transparent 72%);
+  transform: translateY(85%);
+  will-change: transform;
+  animation: building-light-glow 6.5s linear infinite paused;
+}
+.building-light[data-lit] .building-light__art,
+.building-light[data-lit] .building-light__glow {
+  animation-play-state: running;
+}
+@keyframes building-light-mask {
+  from { mask-position: 50% 0%; -webkit-mask-position: 50% 0%; }
+  to { mask-position: 50% 100%; -webkit-mask-position: 50% 100%; }
+}
+/* Keeps the glow centred on the band: the band's middle runs from 135% to -65% of the drawing's height. */
+@keyframes building-light-glow {
+  from { transform: translateY(85%); }
+  to { transform: translateY(-115%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .building-light__art,
+  .building-light__glow {
+    animation: none;
+  }
+}
+
+/* Featured work: a newly chosen film settles into the frame (a fade with a very slight scale-down). */
+.fp-feature {
+  animation: fp-feature 700ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes fp-feature {
+  from {
+    opacity: 0;
+    scale: 1.015;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-feature {
+    animation: none;
+  }
+}
+
+/*
+  Independent explorations marquee (Explorations.tsx). The track holds the brand list twice and slides left by
+  exactly half its width (one full run), so the second run lands where the first began: a seamless loop.
+  Pauses on hover. With reduced motion it does not move and the edges are not feathered.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .ex-marquee {
+    --ex-fade: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+    mask-image: var(--ex-fade);
+    -webkit-mask-image: var(--ex-fade);
+  }
+  .ex-track {
+    animation: ex-marquee var(--ex-dur, 40s) linear infinite;
+  }
+  .ex-marquee:hover .ex-track {
+    animation-play-state: paused;
+  }
+}
+@keyframes ex-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/*
+  Studio stack (StudioStack.tsx), the Aurel Studio hero illustration. On load the exploded stack opens from closed
+  (each plate rises into place), then the corner guides and the three lavender lines appear, bottom to top.
+  After that it is still. Reduced motion shows the finished drawing.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .studio-stack .ss-layer {
+    animation: ss-open 1500ms cubic-bezier(0.2, 0, 0, 1) 350ms both;
+  }
+  .studio-stack .ss-guide {
+    animation: ss-fade 700ms ease 1500ms both;
+  }
+  .studio-stack .ss-trace-line {
+    animation: ss-fade 600ms ease both;
+    animation-delay: calc(1900ms + var(--i) * 160ms);
+  }
+  .studio-stack .ss-tag {
+    animation: ss-fade 800ms ease 2200ms both;
+  }
+}
+@keyframes ss-open {
+  from {
+    translate: 0 var(--drop);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+}
+@keyframes ss-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+  "What it could be" bento (Sketches.tsx, drawings in WorkArt.tsx). The drawing panel carries a faint dot grid,
+  feathered towards its edges. Cards enter once, staggered by --d. Ambient loops run only while the section is on
+  screen ([data-live]); hover details only where hovering exists. Reduced motion: everything simply shown, still.
+*/
+.bento-panel {
+  background-color: var(--c-panel);
+  transition: background-color 500ms ease;
+}
+.bento-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(color-mix(in srgb, var(--c-fg) 16%, transparent) 0.8px, transparent 1.3px);
+  background-size: 14px 14px;
+  background-position: center;
+  mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 15%, transparent 85%);
+  -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 15%, transparent 85%);
+}
+.bento-card {
+  transition: border-color 400ms ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bento-card {
+    transition:
+      opacity 900ms cubic-bezier(0.2, 0, 0, 1) var(--d, 0ms),
+      translate 1100ms cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms),
+      border-color 400ms ease;
+  }
+  .bento-card:not([data-in]) {
+    opacity: 0;
+    translate: 0 20px;
+  }
+  /* The section's heading rises word by word just before the cards (it is an .rv block: see components/Motion.tsx). */
+
+  /* Ambient: the idea's thread runs slowly forward; the gate's sensor blinks as it reads. */
+  .bento .ia-thread {
+    animation: bento-thread 2.4s linear infinite;
+  }
+  .bento .sy-led {
+    animation: bento-led 2s steps(1, end) infinite;
+  }
+  .bento:not([data-live]) .ia-thread,
+  .bento:not([data-live]) .sy-led {
+    animation-play-state: paused;
+  }
+
+  .bento-art,
+  .bento .sa-light,
+  .bento .sa-orb,
+  .bento .pa-btn,
+  .bento .ia-spark,
+  .bento .mk-drop,
+  .bento .rf-knob,
+  .bento .th-idea {
+    transition:
+      translate 800ms cubic-bezier(0.2, 0, 0, 1),
+      opacity 800ms ease,
+      scale 900ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .bento .ia-spark,
+  .bento .th-idea,
+  .bento .pa-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+
+@media (hover: hover) {
+  .bento-card:hover {
+    border-color: color-mix(in srgb, var(--c-fg) 18%, transparent);
+  }
+  .bento-card:hover .bento-panel {
+    background-color: var(--c-panel-hover);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bento-card:hover .bento-art {
+    translate: 0 -4px;
+  }
+  /* A product: the button is pressed, and the touch ripples out. */
+  .bento-card:hover .pa-btn {
+    translate: 0 1.2px;
+  }
+  .bento-card:hover .pa-ring {
+    animation: bento-ripple 1.6s cubic-bezier(0.2, 0, 0, 1) infinite;
+  }
+  .bento-card:hover .pa-ring--2 {
+    animation-delay: 0.25s;
+  }
+  .bento-card:hover .pa-trace {
+    animation: bento-thread 1.2s linear infinite;
+  }
+  /* A space: the light strengthens and the sphere lifts a little. */
+  .bento .sa-light {
+    opacity: 0.8;
+  }
+  .bento-card:hover .sa-light {
+    opacity: 1;
+  }
+  .bento-card:hover .sa-orb {
+    translate: 0 -3px;
+  }
+  /* An Idea: the thought widens. */
+  .bento-card:hover .ia-spark {
+    scale: 1.25;
+  }
+  /* Think: the idea swells a little. */
+  .bento-card:hover .th-idea {
+    scale: 1.08;
+  }
+  /* Make: the component settles a little further into its slot. */
+  .bento-card:hover .mk-drop {
+    translate: 0 6px;
+  }
+  /* Refine: the lavender knob is nudged along its track. */
+  .bento-card:hover .rf-knob {
+    translate: 5.2px -3px;
+  }
+}
+
+@keyframes bento-thread {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+@keyframes bento-led {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes bento-ripple {
+  from {
+    scale: 0.6;
+    opacity: 1;
+  }
+  to {
+    scale: 1.5;
+    opacity: 0;
+  }
+}
+
+/*
+  Approach ascent (ApproachArt.tsx), the hero illustration of The way we build. On load the ground settles, the
+  four plinths step up from the front one to the top one, then the route appears and the idea starts to travel it
+  (SMIL, only rendered without reduced motion). After that it is still. Reduced motion shows the finished drawing.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .wb-ascent .wb-ground {
+    animation: ss-fade 900ms ease 150ms both;
+  }
+  .wb-ascent .wb-step {
+    animation: wb-rise 1100ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation-delay: calc(350ms + var(--i) * 190ms);
+  }
+  .wb-ascent .wb-route {
+    animation: ss-fade 800ms ease 1550ms both;
+  }
+}
+@keyframes wb-rise {
+  from {
+    translate: 0 18px;
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+/*
+  About foundation (AboutArt.tsx), the About page hero illustration. On load the ground settles, the core rises,
+  the bridges and the two platforms rise either side, then the two lines appear and a point travels each into the
+  hub (SMIL, only rendered without reduced motion). Reduced motion shows the finished drawing.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .ab-hero .ab-ground {
+    animation: ss-fade 900ms ease 150ms both;
+  }
+  .ab-hero .ab-rise {
+    animation: wb-rise 1100ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation-delay: calc(350ms + var(--i) * 200ms);
+  }
+  .ab-hero .ab-route {
+    animation: ss-fade 800ms ease 1500ms both;
+  }
+}
+
+/*
+  Discipline cards (About page, DisciplineArt.tsx): on hover the upper plate, each division's reading of the shared
+  plan, lifts a little further from it.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .dc-card .dc-top {
+    transition: translate 800ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .dc-card:hover .dc-top {
+    translate: 0 -7px;
+  }
+}
+
+/*
+  Engineering plan (EngineeringPlanArt.tsx), the Aurel Engineering hero. On load the sheet's walls settle, then the
+  services come on in turn: lighting, sockets, AC. After that it is still. Reduced motion shows the finished sheet.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .ep-sheet .ep-walls {
+    animation: ss-fade 900ms ease 200ms both;
+  }
+  .ep-sheet .ep-l {
+    animation: ep-on 900ms cubic-bezier(0.2, 0, 0, 1) 900ms both;
+  }
+  .ep-sheet .ep-s {
+    animation: ep-on 900ms cubic-bezier(0.2, 0, 0, 1) 1250ms both;
+  }
+  .ep-sheet .ep-a {
+    animation: ep-on 900ms cubic-bezier(0.2, 0, 0, 1) 1600ms both;
+  }
+}
+@keyframes ep-on {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+  Engineering work (EngineeringPage.tsx) and the engineering case study (EngineeringCaseStudy.tsx).
+  - A project card shows the visualisation; on hover or keyboard focus it gives way to the drawing itself.
+  - Changing the filter fades the new list in.
+  - The drawing viewer (Lightbox.tsx) fades in.
+  Reduced motion: no fades; the card still swaps on hover, instantly.
+*/
+.ew-hint-b {
+  display: none;
+}
+article:hover .ew-media .ew-plan,
+article:focus-within .ew-media .ew-plan {
+  opacity: 1;
+}
+article:hover .ew-media .ew-hint-a,
+article:focus-within .ew-media .ew-hint-a {
+  display: none;
+}
+article:hover .ew-media .ew-hint-b,
+article:focus-within .ew-media .ew-hint-b {
+  display: inline;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ew-swap {
+    animation: ew-swap 600ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+  .lb-in {
+    animation: ss-fade 260ms ease both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ew-media .ew-plan {
+    transition: none;
+  }
+}
+@keyframes ew-swap {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+/* AU, the site assistant (components/au) ------------------------------------------------------------------------ */
+.au-face .au-body,
+.au-face .au-eyes,
+.au-face .au-eye,
+.au-face .au-electron {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 420ms cubic-bezier(0.2, 0, 0, 1);
+}
+/* Idle: a slow float and an occasional blink. */
+.au-face[data-mood='idle'] .au-body,
+.au-face[data-mood='listen'] .au-body {
+  animation: au-float 4.8s ease-in-out infinite;
+}
+.au-face .au-eye {
+  animation: au-blink 5.6s ease-in-out infinite;
+}
+/* Listening: looks down toward the message box. */
+.au-face[data-mood='listen'] .au-eyes {
+  transform: translate(-1.4px, 1.8px);
+}
+/* Thinking: looks up while the electron orbits. */
+.au-face[data-mood='think'] .au-eyes {
+  transform: translate(1.6px, -2.2px);
+}
+.au-face[data-mood='think'] .au-eye {
+  animation: none;
+}
+/* Greeting: a small tilt, and the electron hops. */
+.au-face[data-mood='greet'] .au-body {
+  animation: au-wave 1.1s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+.au-face[data-mood='greet'] .au-electron {
+  animation: au-hop 0.9s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+/* Acknowledging: a nod. */
+.au-face[data-mood='ack'] .au-body {
+  animation: au-nod 0.6s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+@keyframes au-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-0.8px); }
+}
+@keyframes au-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.12); }
+}
+@keyframes au-wave {
+  0% { transform: rotate(0); }
+  30% { transform: rotate(-8deg); }
+  60% { transform: rotate(4deg); }
+  100% { transform: rotate(0); }
+}
+@keyframes au-hop {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-3.5px); }
+  65% { transform: translateY(0.5px); }
+}
+@keyframes au-nod {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(2px); }
+}
+.au-panel {
+  animation: au-panel-in 320ms cubic-bezier(0.2, 0, 0, 1) both;
+  transform-origin: bottom right;
+}
+@keyframes au-panel-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+}
+.au-hello {
+  animation: au-hello-in 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes au-hello-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+.au-msg {
+  animation: au-hello-in 280ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .au-face *,
+  .au-panel,
+  .au-hello,
+  .au-msg {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* AU replying: three quiet dots. */
+.au-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.au-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #b9b3a5;
+  animation: au-dot 1s ease-in-out infinite;
+}
+.au-dots span:nth-child(2) { animation-delay: 0.15s; }
+.au-dots span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes au-dot {
+  0%, 100% { opacity: 0.35; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .au-dots span { animation: none; }
+}
+
+/* Theme toggle (ThemeToggle.tsx): a sun that becomes a moon. */
+.tt-disc {
+  transform-origin: 12px 12px;
+  transition: transform 520ms cubic-bezier(0.3, 0, 0.1, 1);
+}
+.tt-cut {
+  transform: translate(15px, -15px);
+  transition: transform 520ms cubic-bezier(0.3, 0, 0.1, 1);
+}
+.tt-rays {
+  transform-origin: 12px 12px;
+  transition:
+    transform 520ms cubic-bezier(0.3, 0, 0.1, 1),
+    opacity 320ms ease;
+}
+.tt[data-on] .tt-disc {
+  transform: rotate(-35deg) scale(1.45);
+}
+.tt[data-on] .tt-cut {
+  transform: translate(4px, -3.4px);
+}
+.tt[data-on] .tt-rays {
+  transform: rotate(80deg) scale(0.45);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tt-disc,
+  .tt-cut,
+  .tt-rays {
+    transition: none;
+  }
+}
+
+/* Sound toggle (SoundToggle.tsx): off is a flat line of dots, on is four bars that breathe. */
+.sd-bar {
+  y: 7px;
+  height: 2px;
+  transition:
+    y 300ms cubic-bezier(0.3, 0, 0.1, 1) calc(var(--i) * 30ms),
+    height 300ms cubic-bezier(0.3, 0, 0.1, 1) calc(var(--i) * 30ms);
+}
+.sd[data-on] .sd-bar {
+  --h: 8px;
+  y: 4px;
+  height: 8px;
+}
+.sd[data-on] .sd-bar:nth-child(1) { y: 5px; height: 6px; }
+.sd[data-on] .sd-bar:nth-child(2) { y: 2px; height: 12px; }
+.sd[data-on] .sd-bar:nth-child(3) { y: 3.5px; height: 9px; }
+.sd[data-on] .sd-bar:nth-child(4) { y: 5.5px; height: 5px; }
+@media (prefers-reduced-motion: no-preference) {
+  .sd[data-on] .sd-bar {
+    animation: sd-breathe 1.8s ease-in-out calc(var(--i) * -0.35s) infinite;
+    transform-origin: center;
+    transform-box: fill-box;
+  }
+}
+@keyframes sd-breathe {
+  50% {
+    scale: 1 0.55;
+  }
+}
+
+/*
+  Illustration palettes. Engineering plan (--ep-*) and the isometric kit (--iso-*, see iso.tsx) read their colours from
+  here, so a drawing follows the theme without a second copy of it. Light is each drawing exactly as drawn.
+*/
+:root {
+  --ep-paper: #ffffff;
+  --ep-floor: #f7f8fb;
+  --ep-wall: #001756;
+  --ep-grey: #a9aebd;
+  --ep-red: #e0473f;
+  --ep-blue: #2d62e6;
+  --ep-green: #06b211;
+  --ep-pulse-mix: 78%;
+  --ep-pulse-tone: #000;
+  --ep-bright: 1;
+  --ep-glow: 3px;
+
+  --iso-ink: #001756;
+  --iso-paper: #ffffff;
+  --iso-lav: #cfa3da;
+  --iso-lav-deep: #a56cb8;
+  --iso-lav-tint: #f1e8f4;
+  --iso-n-top: #ffffff;
+  --iso-n-right: #ecedf3;
+  --iso-n-left: #dcdee8;
+  --iso-p-top: #ffffff;
+  --iso-p-right: #e6e8f0;
+  --iso-p-left: #d3d6e2;
+  --iso-l-right: #bc8dc9;
+  --iso-l-left: #a97bb7;
+  --iso-nv-top: #1b3577;
+  --iso-nv-right: #0a2263;
+  --iso-nv-left: #001756;
+  --iso-green: #06b211;
+  --iso-green-tint: #e6f6e7;
+}
+:root[data-theme="dark"] {
+  --ep-paper: #0a1128;
+  --ep-floor: #0e1633;
+  --ep-wall: #a9b4e6;
+  --ep-grey: #3b4672;
+  --ep-red: #ff7a70;
+  --ep-blue: #6b96ff;
+  --ep-green: #38e04a;
+  --ep-pulse-mix: 35%;
+  --ep-pulse-tone: #fff;
+  --ep-bright: 1.6;
+  --ep-glow: 5px;
+
+  --iso-ink: #c4ccf0;
+  --iso-paper: #121a38;
+  --iso-lav: #cfa3da;
+  --iso-lav-deep: #c78fd9;
+  --iso-lav-tint: #2c2140;
+  --iso-n-top: #1a2447;
+  --iso-n-right: #121a38;
+  --iso-n-left: #0d1430;
+  --iso-p-top: #141c3b;
+  --iso-p-right: #0f1631;
+  --iso-p-left: #0a1028;
+  --iso-l-right: #b57fc6;
+  --iso-l-left: #9d6aae;
+  --iso-nv-top: #3f5bb8;
+  --iso-nv-right: #2e4796;
+  --iso-nv-left: #223778;
+  --iso-green: #38e04a;
+  --iso-green-tint: #11301a;
+}
+
+/*
+  Engineering plan: the services light up, in both themes. The motion is identical; only the light's colour and strength
+  follow the theme (--ep-pulse-*, --ep-bright, --ep-glow), so it reads on the white sheet as well as the dark one.
+    .ep-pulse    a short bright segment travelling a circuit run (the run's own polyline, drawn again)
+    .ep-node     each fitting is lit in turn, a slow sweep across the sheet
+    .ep-ambient  faint pools of light at the board and under the pendants
+  Nothing moves under reduced motion (the circuits are simply lit), and nothing moves off screen.
+*/
+.ep-l {
+  --pc: var(--ep-red);
+}
+.ep-s {
+  --pc: var(--ep-blue);
+}
+.ep-a {
+  --pc: var(--ep-green);
+}
+:root[data-theme="dark"] .ep-sheet {
+  background-image: radial-gradient(ellipse 60% 50% at 50% 100%, rgb(6 178 17 / 0.05), transparent 70%);
+}
+:root[data-theme="dark"] .ep-circuit {
+  filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--pc) 55%, transparent));
+}
+.ep-pulses {
+  filter: drop-shadow(0 0 var(--ep-glow) var(--pc));
+}
+.ep-pulse {
+  stroke: color-mix(in srgb, var(--pc) var(--ep-pulse-mix), var(--ep-pulse-tone));
+  stroke-dasharray: 5 95;
+  stroke-dashoffset: 5;
+  opacity: 0;
+}
+:root[data-theme="dark"] .ep-live {
+  filter: drop-shadow(0 0 3px var(--ep-green));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ep-sheet[data-live] .ep-pulse {
+    animation: ep-travel 3.6s cubic-bezier(0.45, 0, 0.35, 1) var(--pd, 0s) infinite;
+  }
+  .ep-sheet[data-live] .ep-node {
+    animation: ep-node 7s ease-in-out calc(1.6s + var(--n) * 120ms) infinite;
+  }
+  .ep-sheet[data-live] .ep-ambient {
+    animation: ep-breathe 5s ease-in-out infinite;
+  }
+}
+@keyframes ep-travel {
+  0% {
+    stroke-dashoffset: 5;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+@keyframes ep-node {
+  0%,
+  22%,
+  100% {
+    filter: none;
+  }
+  6% {
+    filter: drop-shadow(0 0 6px var(--pc)) brightness(1.6);
+  }
+  14% {
+    filter: drop-shadow(0 0 3px var(--pc)) brightness(1.2);
+  }
+}
+@keyframes ep-breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/*
+  Isometric illustrations in dark. One drawing kit, two treatments, chosen by what the drawing is lit with:
+    Studio (lavender)  the lavender faces and trace lines carry a faint halo, and nothing else changes: the drawing keeps
+                       its character, with a little depth where the light falls.
+    Engineering (green) the circuits glow, and light runs along them (.iso-pulse, from EngineeringReading) while the
+                       fittings take turns to light.
+  The selectors read the drawing's own colour attributes, so no illustration needs to opt in.
+*/
+:root[data-theme="dark"] svg [fill="var(--iso-lav)"],
+:root[data-theme="dark"] svg [stroke="var(--iso-lav-deep)"] {
+  filter: drop-shadow(0 0 4px rgb(207 163 218 / 0.3));
+}
+:root[data-theme="dark"] svg [stroke="var(--iso-green)"],
+:root[data-theme="dark"] svg g[stroke="var(--iso-green)"] {
+  filter: drop-shadow(0 0 3px rgb(56 224 74 / 0.45));
+}
+.iso-pulse {
+  display: none;
+}
+:root[data-theme="dark"] .iso-pulse {
+  display: block;
+  fill: none;
+  stroke: #b8ffc0;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 6 94;
+  stroke-dashoffset: 6;
+  opacity: 0;
+  filter: drop-shadow(0 0 3px var(--iso-green));
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme="dark"] .iso-pulse {
+    animation: ep-travel 3.2s cubic-bezier(0.45, 0, 0.35, 1) var(--pd, 0s) infinite;
+  }
+}
+
+/* Decorative blobs: the white ones are light on light, and would glare on dark, so they become a soft, low glow. */
+:root[data-theme="dark"] img[src*="/blobs/white-"] {
+  opacity: 0.1;
+}
+/* The lavender blobs are near-white at full strength (the metrics band especially), so in dark they are a faint tint. */
+:root[data-theme="dark"] img[src*="/blobs/lavender-"] {
+  opacity: 0.1;
+}
+:root[data-theme="dark"] img[src*="/blobs/dark-"] {
+  opacity: 0.35;
+}
+
+/*
+  Raster drawings (the electrical plans, board drawings and layers: flat images with no separable paths). They stay on
+  their paper in dark mode, so the drawing keeps its own colours, and are lit from outside instead: a faint green edge,
+  and a soft band of light that passes over the sheet now and then. Nothing is claimed about individual lines.
+*/
+.plan-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(100deg, transparent 38%, rgb(56 224 74 / 0.14) 50%, transparent 62%) 120% 0 / 260% 100% no-repeat;
+}
+:root[data-theme="dark"] .plan-glow {
+  box-shadow:
+    0 0 0 1px rgb(56 224 74 / 0.22),
+    0 0 36px -12px rgb(56 224 74 / 0.3);
+}
+:root[data-theme="dark"] .plan-glow img {
+  filter: brightness(0.94);
+}
+:root[data-theme="dark"] .plan-glow::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme="dark"] .plan-glow::after {
+    animation: plan-scan 9s ease-in-out infinite;
+  }
+}
+@keyframes plan-scan {
+  0%,
+  35% {
+    background-position: 120% 0;
+  }
+  80%,
+  100% {
+    background-position: -20% 0;
+  }
+}
+
+/*
+  Homepage metrics (Intro.tsx), dark. The light theme's white clouds and the band of light on the wireframe would wash
+  out the figures, so dark swaps them for a very low ambient: a faint cool wash in the two top corners, and a band
+  that barely lifts the wireframe. The figures and their labels sit on a plain dark surface.
+*/
+.intro-ambient {
+  background:
+    radial-gradient(ellipse 38% 22% at 4% 0%, rgb(120 130 255 / 0.1), transparent 70%),
+    radial-gradient(ellipse 38% 22% at 96% 0%, rgb(207 163 218 / 0.09), transparent 70%);
+}
+:root[data-theme="dark"] .building-light__glow {
+  background: radial-gradient(ellipse 58% 13% at 50% 50%, rgb(130 140 255 / 0.07), rgb(207 163 218 / 0.035) 45%, transparent 72%);
+}
+
+/*
+  The wireframe behind the Aurel mark (Intro.tsx) is dark linework on transparent, which vanishes on the dark surface.
+  In dark it is shown as light linework instead (the same drawing, inverted on its own alpha), a touch softer so the mark
+  stays the focus. Its band of light, mask and animation are unchanged.
+*/
+:root[data-theme="dark"] .building-light__art {
+  filter: invert(1);
+  opacity: 0.7;
+}
+
+/*
+  Intro (Intro.tsx): from 1440px up the drawing lives in a 1440px stage inside a full-width section, so its layers used to
+  end in straight edges inside the section. They now fade out towards the stage's sides and ends (a mask on the layer, not
+  on the lines, so the linework in between is untouched), and the ambient wash runs the full width of the section.
+  The fade is in alpha, so it lands on whatever the section colour is in either theme.
+*/
+.building-light {
+  --edge-fade: linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%),
+    linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+  mask-image: var(--edge-fade);
+  -webkit-mask-image: var(--edge-fade);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+}
+.intro-ambient {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 35%, #000 65%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 35%, #000 65%, transparent 100%);
+}
