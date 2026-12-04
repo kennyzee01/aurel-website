@@ -3,7 +3,7 @@ import { enter, Words } from '../components/Motion'
 import { METRICS } from '../content/metrics'
 import { START_INTRO } from '../content/start'
 import { division, useStart } from './brief'
-import { Placeholder, cx, mono, toneOf } from './ui'
+import { cx, mono, toneOf } from './ui'
 
 /*
   The left side of /start, set like the opening page of a document: an eyebrow, a large headline, a paragraph, then
@@ -125,17 +125,15 @@ export function Colophon() {
             {AU_CONFIG.email}
           </a>
         </p>
-        {booking ? (
+        {booking && (
           <p className="m-0">
             Prefer to speak first?{' '}
             <a href={booking} target="_blank" rel="noopener noreferrer" className="font-medium text-text-main underline decoration-fg/25 underline-offset-4 hover:decoration-fg">
               Book a call
             </a>
           </p>
-        ) : (
-          <Placeholder>Book-a-call link. Add it in the admin: Start a project › Introduction.</Placeholder>
         )}
-        {i.replyNote?.trim() ? <p className="m-0 text-text-sub-2">{i.replyNote}</p> : <Placeholder>Reply time, e.g. “We usually reply within two working days.” Add it in the admin.</Placeholder>}
+        {i.replyNote?.trim() && <p className="m-0 text-text-sub-2">{i.replyNote}</p>}
       </section>
     </div>
   )

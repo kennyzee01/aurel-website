@@ -1,4 +1,5 @@
 import { Button } from '../components/Button'
+import { iconFor } from '../components/SocialIcons'
 import { FooterPhysics } from '../components/FooterPhysics'
 import { usePath } from '../router'
 import { Logo } from './Header'
@@ -55,17 +56,22 @@ export function Footer({ heading = SITE.footer.heading, subline = SITE.footer.su
             </div>
 
             <nav aria-label="Social" className="flex flex-col items-center md:items-end">
-              {SITE.footer.social.map((s) =>
-                s.href ? (
-                  <a key={s.label} href={s.href} className={link}>
+              {SITE.footer.social.map((s) => {
+                const icon = iconFor(s.href, s.label, 'size-[18px] md:size-5')
+                const external = /^https?:\/\//i.test(s.href)
+                return s.href ? (
+                  <a key={s.label} href={s.href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className={`${link} gap-3`}>
+                    {icon}
                     {s.label}
+                    {external && <span className="sr-only"> (opens in a new tab)</span>}
                   </a>
                 ) : (
-                  <span key={s.label} className={`${link} cursor-default text-white/40 hover:text-white/40`}>
+                  <span key={s.label} className={`${link} cursor-default gap-3 text-white/40 hover:text-white/40`}>
+                    {icon}
                     {s.label}
                   </span>
-                ),
-              )}
+                )
+              })}
             </nav>
           </div>
 

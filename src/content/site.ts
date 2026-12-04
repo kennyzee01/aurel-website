@@ -34,9 +34,9 @@ export const SITE = {
     ] as Link[],
     /** A social link with an empty href shows as plain text until the profile exists. */
     social: [
-      { label: 'Instagram', href: '' },
-      { label: 'X', href: '' },
-      { label: 'LinkedIn', href: '' },
+      { label: 'Instagram', href: 'https://www.instagram.com/sphelum_?knvt=MnZuMTY5aWUzZ2h2&utm_source=qr' },
+      { label: 'X', href: 'https://x.com/pelumi_olaniran?s=11' },
+      { label: 'LinkedIn', href: 'https://www.linkedin.com/in/pelumi-kehinde-olaniran-gmnse-0aa9681a4?utm_source=share_via&utm_content=profile&utm_medium=member_ios' },
       { label: 'Email', href: `mailto:${EMAIL}` },
     ] as Link[],
     /** No legal pages exist yet, so these point at placeholder anchors. */

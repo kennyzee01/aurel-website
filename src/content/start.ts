@@ -157,7 +157,7 @@ export const START_QUESTIONS = {
     question: 'Here’s your project.',
     hint: 'Read it through as we will. Change anything before you send it.',
     send: 'Send project enquiry',
-    note: 'Nothing is sent until you press this. It goes straight to the Aurel team.',
+    note: 'This opens your email app with your project written out and addressed to the Aurel team. Nothing is sent until you send it there.',
   },
   au: {
     prompt: 'Not sure where to begin?',

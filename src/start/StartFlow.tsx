@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AU_GOLD, AuFace } from '../components/au/AuFace'
-import { enquiryText, submitEnquiry, type Enquiry } from '../components/au/client'
-import { AU_CONFIG, mailto } from '../components/au/config'
+import { AU_CONFIG } from '../components/au/config'
 import { history, useConversation } from '../components/au/conversation'
 import { START_INTRO, START_QUESTIONS } from '../content/start'
 import {
@@ -12,7 +11,6 @@ import {
   contactMethods,
   division,
   goStep,
-  markSent,
   next,
   servicesFor,
   setBrief,
@@ -23,6 +21,7 @@ import {
   type Brief,
   type StepId,
 } from './brief'
+import { copyText, gmailUrl, outlookUrl, plainEmail, prepareEmail, type HandoffEnquiry, type PreparedEmail } from './handoff'
 import { Arrow, FieldError, FromAu, Inline, Label, Row, Scale, cx, fieldCls, mono, toneOf } from './ui'
 
 /*
@@ -490,7 +489,8 @@ export function Privacy({ className = '' }: { className?: string }) {
 
 /* Review and send -------------------------------------------------------------------------------------------------- */
 
-type Status = { s: 'idle' } | { s: 'sending' } | { s: 'error'; message: string } | { s: 'unavailable' } | { s: 'mailed' }
+/** 'opening': the reassurance shows for a moment, then the email app opens. 'opened': it has been asked to open. */
+type Status = { s: 'idle' } | { s: 'opening'; email: PreparedEmail } | { s: 'opened'; email: PreparedEmail; copiedFull: boolean }
 type Line = { step: StepId; label: string; value?: string; optional?: boolean; key?: keyof Brief }
 
 function Review({ refEl }: { refEl: React.RefObject<HTMLHeadingElement | null> }) {
@@ -500,7 +500,6 @@ function Review({ refEl }: { refEl: React.RefObject<HTMLHeadingElement | null> }
   const chat = history(entries)
   const [includeChat, setIncludeChat] = useState(true)
   const [status, setStatus] = useState<Status>({ s: 'idle' })
-  const [trap, setTrap] = useState('')
   const [copied, setCopied] = useState(false)
   const a = answers(b)
   const steps = stepsFor(b)
@@ -528,36 +527,30 @@ function Review({ refEl }: { refEl: React.RefObject<HTMLHeadingElement | null> }
     { step: 'contact', label: 'Reply by', value: method },
   ]
 
-  const enquiry = (): Enquiry => ({
-    id: st.enquiryId,
+  const enquiry = (): HandoffEnquiry => ({
+    ...a,
     name: b.name.trim(),
     email: b.email.trim(),
     phone: b.phone.trim() || undefined,
     company: b.company.trim() || undefined,
-    contactMethod: contactMethods(whatsapp).some((m) => m.id === b.contactMethod) ? b.contactMethod : 'email',
-    project: Object.fromEntries(Object.entries(a).filter(([, v]) => !!v)) as Record<string, string>,
+    replyBy: method,
     conversation: includeChat && chat.length ? chat : undefined,
-    page: '/start',
-    website: trap,
   })
-  const subject = () => `Project enquiry: ${a.service ?? a.area ?? 'a new project'} — ${b.name.trim()}`
 
+  // Sending, for now, is a handoff to the visitor's own email app (handoff.ts): nothing is sent from this page.
   const send = async () => {
-    if (status.s === 'sending' || missing.length) return
-    setStatus({ s: 'sending' })
-    const res = await submitEnquiry(enquiry())
-    if (res.ok) markSent({ reference: res.reference, name: b.name.trim().split(/\s+/)[0], method, at: new Date().toISOString() })
-    else if (res.reason === 'not_configured') setStatus({ s: 'unavailable' })
-    else setStatus({ s: 'error', message: res.message ?? 'Something went wrong on our side, and your enquiry wasn’t sent. Please try again.' })
+    if (status.s === 'opening' || missing.length) return
+    const email = prepareEmail(enquiry())
+    // A long enquiry is shortened in the email link, so the whole of it goes on the clipboard as well.
+    const copiedFull = email.shortened ? await copyText(plainEmail(email)) : false
+    setCopied(false)
+    setStatus({ s: 'opening', email })
+    window.setTimeout(() => {
+      window.location.href = email.mailto
+      setStatus({ s: 'opened', email, copiedFull })
+    }, 700)
   }
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(`To: ${AU_CONFIG.email}\nSubject: ${subject()}\n\n${enquiryText(enquiry())}`)
-      setCopied(true)
-    } catch {
-      setCopied(false)
-    }
-  }
+  const copy = async (email: PreparedEmail) => setCopied(await copyText(plainEmail(email)))
   const userMessages = chat.filter((m) => m.role === 'user').length
 
   return (
@@ -579,45 +572,7 @@ function Review({ refEl }: { refEl: React.RefObject<HTMLHeadingElement | null> }
         </label>
       )}
 
-      {/* Left empty by people; bots fill it in. */}
-      <input tabIndex={-1} aria-hidden autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} name="website" className="absolute -left-[9999px] h-px w-px opacity-0" />
-
-      {status.s === 'error' && (
-        <Note tone="warn">
-          <p className="m-0 font-medium text-text-main">{status.message}</p>
-          <p className="mt-1.5 mb-0">
-            Your answers are kept here. Or{' '}
-            <a href={mailto(subject(), enquiryText(enquiry()))} className="font-medium text-text-main underline underline-offset-2">
-              send it by email
-            </a>{' '}
-            instead.
-          </p>
-        </Note>
-      )}
-
-      {(status.s === 'unavailable' || status.s === 'mailed') && (
-        <Note>
-          {status.s === 'unavailable' ? (
-            <>
-              <p className="m-0 font-medium text-text-main">We can’t send enquiries from this page just yet.</p>
-              <p className="mt-1.5 mb-0">Nothing has been sent. You can send exactly the same project by email instead: it opens in your email app, addressed to {AU_CONFIG.email}.</p>
-            </>
-          ) : (
-            <>
-              <p className="m-0 font-medium text-text-main">Your email app should now be open.</p>
-              <p className="mt-1.5 mb-0">Your project is written out to {AU_CONFIG.email}. It’s sent when you press send there.</p>
-            </>
-          )}
-          <div className="mt-4 flex flex-wrap gap-2">
-            <a href={mailto(subject(), enquiryText(enquiry()))} onClick={() => setStatus({ s: 'mailed' })} className="inline-flex min-h-11 items-center rounded-full bg-btn px-5 text-[14px] font-medium text-btn-fg hover:opacity-90">
-              {status.s === 'mailed' ? 'Open the email again' : 'Send it by email'}
-            </a>
-            <button type="button" onClick={copy} className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-fg/20 px-5 text-[14px] font-medium text-text-main hover:border-fg/40">
-              {copied ? 'Copied' : 'Copy my project'}
-            </button>
-          </div>
-        </Note>
-      )}
+      {status.s !== 'idle' && <Handoff status={status} copied={copied} onCopy={() => void copy(status.email)} />}
 
       {/* The conclusion: a heavier rule, a plain note, and the one action that sends. */}
       <div className="mt-12 border-t-2 border-fg pt-6">
@@ -635,14 +590,14 @@ function Review({ refEl }: { refEl: React.RefObject<HTMLHeadingElement | null> }
           <button
             type="button"
             onClick={() => void send()}
-            disabled={status.s === 'sending' || missing.length > 0}
-            aria-busy={status.s === 'sending'}
+            disabled={status.s === 'opening' || missing.length > 0}
+            aria-busy={status.s === 'opening'}
             data-sound="press"
             className="group inline-flex min-h-14 cursor-pointer items-center justify-center gap-3 rounded-full bg-btn px-6 text-[15.5px] font-semibold tracking-[-0.01em] text-btn-fg shadow-[inset_0_-3px_0_var(--acc)] transition-[transform,opacity] duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:hover:translate-y-0 sm:min-h-[60px] sm:px-8 sm:text-[16.5px]"
           >
-            {status.s === 'sending' ? (
+            {status.s === 'opening' ? (
               <>
-                <span aria-hidden className="start-spinner size-4 rounded-full border-2 border-current border-r-transparent" /> Sending…
+                <span aria-hidden className="start-spinner size-4 rounded-full border-2 border-current border-r-transparent" /> Opening your email…
               </>
             ) : (
               <>
@@ -658,6 +613,53 @@ function Review({ refEl }: { refEl: React.RefObject<HTMLHeadingElement | null> }
         </div>
       </div>
     </div>
+  )
+}
+
+/** What happens after Send: the email is ready in the visitor's own app, with ways in for anyone without one. */
+function Handoff({ status, copied, onCopy }: { status: Exclude<Status, { s: 'idle' }>; copied: boolean; onCopy: () => void }) {
+  const email = status.email
+  const link = 'font-medium text-text-main underline decoration-fg/25 underline-offset-4 hover:decoration-fg'
+  const pill = 'inline-flex min-h-11 cursor-pointer items-center rounded-full border border-fg/20 px-5 text-[14px] font-medium text-text-main hover:border-fg/40'
+  return (
+    <Note>
+      <p className="m-0 font-medium text-text-main">Your email is ready. All that’s left is to press Send.</p>
+      <p className="mt-1.5 mb-0">
+        {status.s === 'opening' ? 'Opening it in your email app' : 'It’s open in your email app'}, addressed to {email.to} with your project written out. Nothing is sent until you send it there.
+      </p>
+      {status.s === 'opened' && email.shortened && (
+        <p className="mt-1.5 mb-0">
+          {status.copiedFull
+            ? 'Your project is long, so the email holds a shortened version. The full text is copied: paste it in as the message if you’d like us to have every word.'
+            : 'Your project is long, so the email holds a shortened version. Use “Copy enquiry” below for the full text.'}
+        </p>
+      )}
+      {status.s === 'opened' && (
+        <>
+          <p className="mt-4 mb-0">
+            Didn’t open, or no email app set up?{' '}
+            <a href={email.mailto} className={link}>
+              Try again
+            </a>
+            , or send it from your browser:
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a href={gmailUrl(email)} target="_blank" rel="noopener noreferrer" className={pill}>
+              Open in Gmail
+            </a>
+            <a href={outlookUrl(email)} target="_blank" rel="noopener noreferrer" className={pill}>
+              Open in Outlook
+            </a>
+            <button type="button" onClick={onCopy} className={pill}>
+              {copied ? 'Copied' : 'Copy enquiry'}
+            </button>
+          </div>
+          <p aria-live="polite" className="mt-2 mb-0 text-[13px] text-text-sub-2">
+            {copied ? `Copied, with the address and subject. Paste it into any email to ${email.to}.` : ''}
+          </p>
+        </>
+      )}
+    </Note>
   )
 }
 

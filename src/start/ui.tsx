@@ -173,17 +173,3 @@ export const Arrow = ({ back = false }: { back?: boolean }) => (
     <path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 )
-
-/**
- * Something the owner still has to supply (a reply time, a booking link). Shown, clearly marked, only while
- * developing; the public site shows nothing until it is filled in.
- */
-export function Placeholder({ children, className = '' }: { children: ReactNode; className?: string }) {
-  if (!import.meta.env.DEV) return null
-  return (
-    <p className={cx('m-0 rounded-[4px] border border-dashed border-fg/25 px-3 py-2 text-[12.5px] leading-[1.5] text-text-sub-2', className)}>
-      <span className={cx(mono, 'mr-2 text-[10px] text-text-sub-1')}>Placeholder</span>
-      {children}
-    </p>
-  )
-}
