@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>What it could be — review</title>
+    <style>
+      :root { color-scheme: light; }
+      body { margin: 0; background: #e4e4ea; font-family: "Geist", system-ui, sans-serif; color: #000010; }
+      header { padding: 28px 32px 8px; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+      h1 { margin: 0; font: 600 20px/1.2 "Geist Mono", ui-monospace, monospace; letter-spacing: -0.03em; }
+      p { margin: 0; color: #666; font-size: 13px; }
+      .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; padding: 16px 32px 32px; }
+      figure { margin: 0; }
+      video { display: block; width: 100%; aspect-ratio: 4 / 5; background: #fff; border-radius: 6px; }
+      figcaption { margin-top: 8px; font: 11px/1.4 "Geist Mono", ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: #666; }
+      .wide { padding: 0 32px 40px; max-width: 420px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>What it could be — Aurel Studio</h1>
+      <p>Five motion pieces · 1080 × 1350 · 30 fps · each loops seamlessly</p>
+    </header>
+    <div class="row">
+      <figure><video src="01-a-product.mp4" autoplay muted loop playsinline></video><figcaption>01 — A product · 7s</figcaption></figure>
+      <figure><video src="02-a-space.mp4" autoplay muted loop playsinline></video><figcaption>02 — A space · 7s</figcaption></figure>
+      <figure><video src="03-a-system.mp4" autoplay muted loop playsinline></video><figcaption>03 — A system · 7s</figcaption></figure>
+      <figure><video src="04-a-business.mp4" autoplay muted loop playsinline></video><figcaption>04 — A business · 7s</figcaption></figure>
+      <figure><video src="05-an-idea.mp4" autoplay muted loop playsinline></video><figcaption>05 — An Idea · 8s</figcaption></figure>
+    </div>
+    <div class="wide">
+      <figure><video src="06-the-collection.mp4" autoplay muted loop playsinline controls></video><figcaption>06 — The collection, all five in sequence · 36s</figcaption></figure>
+    </div>
+  </body>
+</html>
