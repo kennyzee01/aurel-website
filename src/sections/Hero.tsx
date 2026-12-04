@@ -1,9 +1,10 @@
-import { useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Button } from '../components/Button'
 import { useTheme } from '../theme'
 import { HeroCursorField } from '../components/HeroCursorField'
 import { Words } from '../components/Motion'
 import { usePuzzleJoin } from '../components/usePuzzleJoin'
+import { armGreeting } from '../greeting'
 
 function Diamond() {
   return (
@@ -42,6 +43,8 @@ const artClass = 'absolute top-0 left-1/2 aspect-[2084/1088] w-(--hw) max-w-none
 export function Hero() {
   const pinRef = useRef<HTMLDivElement>(null)
   usePuzzleJoin(pinRef)
+  // The spoken "Hi", once per page load, as the hero appears (see greeting.ts).
+  useEffect(() => armGreeting(pinRef.current?.querySelector<HTMLElement>('#top') ?? null), [])
   // The artwork has a dark-mode variant: white strips with Aurel-blue arrows (same drawing, same size).
   const art = useTheme() === 'dark' ? '/assets/hero-hands-dark.png?v=3' : '/assets/hero-hands.png'
 

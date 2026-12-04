@@ -1,0 +1,150 @@
+/*
+  Aurel Studio — bento motion pieces. A frame for exporting video, not part of the website.
+  Laid out at half size (540 × 675 CSS px) and captured at 2× device pixels, so it exports at 1080 × 1350 with the
+  same line weights the drawings have on a retina screen.
+*/
+:root {
+  --navy: #001756;
+  --lav: #cfa3da;
+  --ink: #000010;
+  --sub: #666666;
+  --bg: #ffffff;
+  --mono: "Geist Mono", ui-monospace, monospace;
+  --sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.frame {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 34px 40px 40px;
+}
+
+/* Registration marks in the corners: the only thing on the sheet besides the drawing and its type. */
+.mark {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: rgb(0 23 86 / 0.28);
+  border-style: solid;
+  border-width: 0;
+}
+.mark.tl { top: 18px; left: 18px; border-top-width: 1px; border-left-width: 1px; }
+.mark.tr { top: 18px; right: 18px; border-top-width: 1px; border-right-width: 1px; }
+.mark.bl { bottom: 18px; left: 18px; border-bottom-width: 1px; border-left-width: 1px; }
+.mark.br { bottom: 18px; right: 18px; border-bottom-width: 1px; border-right-width: 1px; }
+
+.top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--navy);
+}
+.top .studio { display: flex; align-items: center; gap: 8px; }
+.top .studio img { height: 11px; width: auto; display: block; }
+.ticks { display: flex; align-items: center; gap: 5px; }
+.ticks i {
+  display: block;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgb(0 23 86 / 0.16);
+}
+.ticks i.on { background: var(--navy); }
+.ticks span { margin-left: 8px; color: rgb(0 23 86 / 0.55); }
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 6px 10px;
+}
+.art {
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+.art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* The Idea ships two drawings (a row and a two-row version): the portrait canvas uses the two-row one. */
+.art.idea svg:first-child { display: none; }
+
+.foot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--sub);
+}
+.mask {
+  overflow: hidden;
+  padding-bottom: 0.12em;
+}
+.title {
+  margin: 0;
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: var(--ink);
+}
+.sub {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--sub);
+  max-width: 300px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-bottom: 3px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--navy);
+  white-space: nowrap;
+}
+.brand img { height: 13px; width: auto; display: block; }
+
+/* The shorter 1080 × 1035 cut. */
+.frame.short { padding: 28px 40px 32px; }
+.frame.short .title { font-size: 38px; }
+.frame.short .sub { margin-top: 8px; }

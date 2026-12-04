@@ -170,7 +170,7 @@ export function continueToForm(whatsapp: boolean) {
 }
 
 /** What AU heard, filled into the answers the visitor hasn't given yet. Their own answers always win. */
-export function applyFromAu(x: { area?: string; service?: string; summary?: string; goals?: string; timeline?: string }) {
+export function applyFromAu(x: { area?: string; service?: string; summary?: string; goals?: string; timeline?: string; details?: string }) {
   const b = { ...state.brief }
   const filled: Array<keyof Brief> = []
   if (!b.area && (x.area === 'studio' || x.area === 'engineering')) {
@@ -192,6 +192,10 @@ export function applyFromAu(x: { area?: string; service?: string; summary?: stri
   if (!b.timeline && x.timeline && choice(START_QUESTIONS.timing.timelines, x.timeline)) {
     b.timeline = x.timeline
     filled.push('timeline')
+  }
+  if (!b.extra.trim() && x.details) {
+    b.extra = x.details
+    filled.push('extra')
   }
   if (filled.length) set({ brief: b, fromAu: [...new Set([...state.fromAu, ...filled])] })
 }

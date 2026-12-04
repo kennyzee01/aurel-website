@@ -34,7 +34,7 @@ export const homiez: StudioCase = {
     title: 'Homiez — Aurel Studio case study',
     description: 'Homiez: a roommate-matching app that helps students find the right roommate by vibe, budget and location. A product design case study by Aurel Studio.',
   },
-  theme: { ink: '#0E2A45', accent: '#0695FF', onAccent: '#FFFFFF', deep: '#003257', soft: '#F5F6F6', tint: '#E6F2FD' },
+  theme: { ink: '#0E2A45', accent: '#0695FF', onAccent: '#FFFFFF', deep: '#003257', soft: '#F5F6F6', tint: '#E6F2FD' , display: { family: 'Sora', weight: 600, tracking: '-0.045em' }},
   category: 'Product design',
   card: { name: 'hero-dark', w: 1500, h: 1125, widths: [900, 1500], alt: '' },
   attribution: 'Designed by Pelumi Kehinde · Aurel Studio',
@@ -50,6 +50,11 @@ export const homiez: StudioCase = {
       ['Tools', 'Figma, Miro, Photoshop, Google Forms'],
     ],
     main: phone('home', 'The Homiez home screen on an iPhone: a match card for Tobi Kingsley with lifestyle tags.'),
+    // Art direction: a lived-in, photographic product: the dark device shot opens the page full-bleed.
+    // The home screen on a phone in a student's hands (Pexels photo 6203792, Pexels licence; screen mapped in). The
+    // earlier dark-sand render cropped the phone at full bleed under the title.
+    layout: 'photo',
+    backdrop: { name: 'photo-reader', w: 1600, h: 2400, widths: [900, 1600], alt: 'A student holding a phone showing the Homiez home screen and a match card.' },
     second: { name: 'hero-map', w: 1000, h: 1959, widths: [500, 1000], alt: 'The Homiez map search on a second iPhone, shown at an angle.' },
   },
   sections: [
@@ -80,7 +85,7 @@ export const homiez: StudioCase = {
         { q: 'Wished for an easier way to find matching roommates', results: [['Of students surveyed', 60]] },
         { q: 'Would trust a platform that uses match percentages to connect them with ideal roommates', results: [['Of students surveyed', 93]] },
       ],
-      note: 'Survey highlights as published in the original case study.',
+      note: 'Highlights from the student survey.',
       asked: {
         intro: 'Questions included:',
         list: [
@@ -104,7 +109,6 @@ export const homiez: StudioCase = {
         { name: 'Coinquilino', cells: [false, false, true, false, false, true] },
         { name: 'Immowelt', cells: [false, false, true, false, false, false] },
       ],
-      note: 'As recorded in the original competitive analysis.',
     },
     {
       kind: 'personas',
@@ -205,7 +209,6 @@ export const homiez: StudioCase = {
         { name: 'Background', hex: '#F5F6F6', role: 'Soft and low-contrast: keeps the focus on content' },
         { name: 'Interface blue', hex: '#0695FF', role: 'Buttons and selected states in the screens' },
       ],
-      colourNote: 'Primary, secondary and background are as published in the original design system. The interface blue is sampled from the screens.',
       type: { family: 'Sora', stack: "'Sora', sans-serif", text: 'Modern, friendly and very readable, with a stylish, youthful feel. Used in regular, medium, semibold and bold, from H1 down to captions.' },
     },
     {

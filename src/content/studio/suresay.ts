@@ -38,7 +38,7 @@ export const suresay: StudioCase = {
     title: 'SureSay — Aurel Studio case study',
     description: 'SureSay: a Nigerian reviews app built around trust, with verified buyers, photo reviews, comments, voting and flagging. A product design case study by Aurel Studio.',
   },
-  theme: { ink: '#2E3360', accent: '#04C192', onAccent: '#04281F', deep: '#1E2148', soft: '#F4F5FA', tint: '#E9EBF5' },
+  theme: { ink: '#2E3360', accent: '#04C192', onAccent: '#04281F', deep: '#1E2148', soft: '#F4F5FA', tint: '#E9EBF5' , display: { family: 'Manrope', weight: 700, tracking: '-0.045em' }},
   category: 'Product design',
   card: { name: 'reviews', w: 960, h: 1963, widths: [480, 960], alt: '' },
   attribution: 'Designed by Pelumi Kehinde · Aurel Studio',
@@ -54,6 +54,8 @@ export const suresay: StudioCase = {
       ['Tools', 'Figma, Miro, Microsoft Excel'],
     ],
     main: S.reviews,
+    // Art direction: a reviews app: the reviews screen leads, on SureSay navy.
+    layout: 'stage',
     second: S.home,
   },
   sections: [
@@ -75,6 +77,13 @@ export const suresay: StudioCase = {
       ],
       visual: { screens: [S.home, S.reviews, S.status], caption: 'Home, reviews and the review status tracker.', bg: '#E9EBF5' },
     },
+    // A photographed moment: the real screen in a real scene (Pexels photo, Pexels licence; screen mapped in).
+    {
+      kind: 'showcase',
+      layout: 'bleed',
+      caption: 'Reviews on SureSay: shown with photos, and checked before they count.',
+      shots: [{ name: 'photo-office', w: 2000, h: 1334, widths: [900, 1600, 2000], alt: 'The SureSay reviews screen on a phone held in an office.' }],
+    },
     {
       kind: 'statement',
       label: 'The problem',
@@ -87,7 +96,6 @@ export const suresay: StudioCase = {
         { title: 'Difficult decisions', text: 'Without credible reviews, choices are uncertain, and purchases disappoint.' },
       ],
       images: [{ name: 'photo-shopper', w: 1800, h: 1200, widths: [900, 1800], alt: 'A smiling woman walking with shopping bags in both hands.' }],
-      caption: 'Photography from the original SureSay presentation.',
       closing: 'SureSay asks a simple question: *what would make a review worth believing?*',
     },
     {
@@ -102,7 +110,7 @@ export const suresay: StudioCase = {
         { q: 'Would you use a flagging system to report inappropriate reviews?', results: [['Yes', 76], ['No', 24]] },
         { q: 'Do you prefer seeing upvotes and downvotes on reviews to indicate helpfulness?', results: [['Yes', 62], ['No', 38]] },
       ],
-      note: 'Shares of survey respondents, as published in the original case study.',
+      note: 'Share of survey respondents.',
       asked: {
         intro: 'The interviews explored behaviours and frustrations around reviews, including:',
         list: [
@@ -139,7 +147,6 @@ export const suresay: StudioCase = {
         { name: 'Zomato', cells: [false, true, false, true, true, false, false] },
         { name: 'Google Review', cells: [false, true, true, true, true, false, false] },
       ],
-      note: 'As recorded in the original competitive analysis.',
       tone: 'soft',
     },
     {
@@ -172,7 +179,6 @@ export const suresay: StudioCase = {
           { label: 'Feels', cells: [['Frustrated by fake, misleading and incomplete reviews.', 'Relieved on platforms that prioritise authenticity.', 'Motivated to promote trustworthy, user-focused platforms.']] },
         ],
       },
-      note: 'The original personas were named; their names, ages and locations differ between slides, so they are shown here by role.',
     },
     {
       kind: 'priorities',
@@ -283,7 +289,6 @@ export const suresay: StudioCase = {
         { name: 'Yellow', hex: '#FFE200', role: 'Business avatars and categories' },
         { name: 'Blue', hex: '#558CE6', role: 'Business avatars' },
       ],
-      colourNote: 'Values are sampled from the logo and the exported screens, so they are close readings rather than formal specifications.',
       logo: {
         image: { name: 'logo', w: 1024, h: 1024, widths: [512, 1024], alt: 'The SureSay logo: a navy speech bubble with three stars and a mint tick, above the SureSay wordmark.' },
         text: 'The logo puts the idea in one mark: a speech bubble for the review, stars for the rating, and a tick for verification.',

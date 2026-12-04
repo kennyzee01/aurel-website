@@ -34,7 +34,7 @@ export const athletiq: StudioCase = {
     title: 'AthletiQ — Aurel Studio case study',
     description: 'AthletiQ: a fitness app that keeps workouts, meals, schedules and progress in one place, so staying consistent gets easier. A product design case study by Aurel Studio.',
   },
-  theme: { ink: '#1E2A33', accent: '#0B74B7', onAccent: '#FFFFFF', deep: '#16232D', soft: '#F6F4F0', tint: '#E3EFF7' },
+  theme: { ink: '#1E2A33', accent: '#0B74B7', onAccent: '#FFFFFF', deep: '#16232D', soft: '#F6F4F0', tint: '#E3EFF7' , display: { family: 'Poppins', weight: 600, tracking: '-0.04em' }},
   category: 'Product design',
   card: desktop,
   attribution: 'Designed by Pelumi Kehinde · Aurel Studio',
@@ -68,6 +68,13 @@ export const athletiq: StudioCase = {
         ['Role', 'User research, flow mapping, wireframing, UI design, prototyping'],
       ],
       visual: { screens: [S.home, S.meal, S.schedule], caption: 'Home, today’s meals and the schedule.', bg: '#E3EFF7' },
+    },
+    // A photographed moment: the real screen in a real scene (Pexels photo, Pexels licence; screen mapped in).
+    {
+      kind: 'showcase',
+      layout: 'bleed',
+      caption: 'Home: today’s challenge, quick stats and the week at a glance.',
+      shots: [{ name: 'photo-hand', w: 2000, h: 1483, widths: [900, 1600, 2000], alt: 'The AthletiQ home screen on an iPhone held in an office.' }],
     },
     {
       kind: 'statement',
@@ -162,7 +169,6 @@ export const athletiq: StudioCase = {
         { name: 'Slate', hex: '#57656E', role: 'Secondary text and detail' },
         { name: 'Off-white', hex: '#F6F4F0', role: 'Backgrounds' },
       ],
-      colourNote: 'Sampled from the original typography and colour guide, which shows the swatches without values.',
       type: { family: 'Poppins', stack: "'Poppins', sans-serif", text: 'Semibold and regular, across H1–H4, three title sizes, body and caption.' },
     },
     {

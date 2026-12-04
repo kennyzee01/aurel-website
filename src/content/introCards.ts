@@ -34,7 +34,7 @@ export const INTRO_CARDS: Record<'studio' | 'engineering', IntroCard[]> = {
     { src: `${S}/suresay/reviews-480.webp`, fit: 'contain', bg: '#E9EBF5' }, // SureSay: product
     { src: `${S}/ag-luxury/hero-900.webp`, position: '6% 50%' }, // AG Luxury: website
     { src: '/assets/works/spotify-halloween/cover-800.webp', position: '22% 50%' }, // Spotify Halloween: visual concept
-    { src: `${S}/dreamfund/tablet-900.webp`, position: '45% 50%' }, // Dreamfund: website
+    { src: `${S}/dreamfund/for-schools-900.webp`, position: '78% 50%' }, // Dreamfund: website
     { src: `${S}/passpadi/lifestyle-900.webp`, position: '42% 50%' }, // Passpadi: product
     { src: `${S}/athletiq/home-480.webp`, fit: 'contain', bg: '#E3EFF7' }, // AthletiQ: product
   ],

@@ -181,7 +181,7 @@ export function StartFlow() {
 
         {step === 'extra' && (
           <Question refEl={heading} title={START_QUESTIONS.extra.question} hint={START_QUESTIONS.extra.hint}>
-            <Label htmlFor="st-extra" optional>
+            <Label htmlFor="st-extra" optional aside={s.fromAu.includes('extra') ? <FromAu /> : undefined}>
               Anything at all
             </Label>
             <textarea id="st-extra" value={b.extra} onChange={(e) => setBrief({ extra: e.target.value })} rows={4} maxLength={4000} placeholder={(division(b) === 'engineering' && START_QUESTIONS.extra.engineeringExample) || START_QUESTIONS.extra.example} className={cx(fieldCls, 'resize-y')} />
@@ -517,7 +517,8 @@ function Review({ refEl }: { refEl: React.RefObject<HTMLHeadingElement | null> }
     { step: 'describe', label: 'Wants to achieve', value: a.goals, optional: true, key: 'goals' },
     { step: 'timing', label: 'Timeline', value: a.timeline, optional: true, key: 'timeline' },
     { step: 'timing', label: 'Budget', value: a.budget, optional: true },
-    ...(steps.includes('extra') ? [{ step: 'extra' as const, label: 'Also', value: a.extra, optional: true }] : []),
+    // Shown whenever it says something (AU may have filled it on a path without that question), since it is sent.
+    ...(steps.includes('extra') || a.extra ? [{ step: 'extra' as const, label: 'Also', value: a.extra, optional: true, key: 'extra' as const }] : []),
   ]
   const you: Line[] = [
     { step: 'contact', label: 'Name', value: b.name.trim() },

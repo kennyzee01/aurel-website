@@ -19,6 +19,8 @@ type ButtonProps = {
   borderClassName?: string
   /** Show the trailing arrow. Default true. */
   arrow?: boolean
+  /** Another website: opens in a new tab, without giving it access to this page, and says so to screen readers. */
+  external?: boolean
   onClick?: () => void
 }
 
@@ -34,6 +36,7 @@ export function Button({
   flat = false,
   borderClassName,
   arrow = true,
+  external = false,
   onClick,
 }: ButtonProps) {
   const dark = variant === 'dark'
@@ -47,11 +50,15 @@ export function Button({
   return (
     <a
       href={href}
+      {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       onClick={onClick}
       data-sound="press"
       className={`relative flex min-h-11 shrink-0 items-center justify-center gap-1 overflow-clip rounded-full border transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo ${look} ${border} ${surface} ${className}`}
     >
-      <span className={`${flat ? '' : 'px-1'} leading-[1.4] font-medium whitespace-nowrap ${labelClassName ?? (textSize === 16 ? 'text-[16px]' : 'text-[18px] sm:text-[20px]')}`}>{label}</span>
+      <span className={`${flat ? '' : 'px-1'} leading-[1.4] font-medium whitespace-nowrap ${labelClassName ?? (textSize === 16 ? 'text-[16px]' : 'text-[18px] sm:text-[20px]')}`}>
+        {label}
+        {external && <span className="sr-only"> (opens in a new tab)</span>}
+      </span>
       {arrow && <img alt="" src={dark ? '/assets/arrow-white.svg' : '/assets/arrow-dark.svg'} className={`block shrink-0 dark:invert ${iconClassName}`} />}
       {!flat && <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit]" style={{ boxShadow: innerShadow }} />}
     </a>

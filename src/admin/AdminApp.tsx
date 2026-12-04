@@ -8,17 +8,22 @@ import { api, getToken, setUnauthorizedHandler, type MediaFile, type TextEntry }
 import { FormContext, JsonField, fieldName, firstMedia, linkHint, singular, summary, type Json } from './Form'
 import { isInterfaceEntry, pageSections, placeOfEntry, placeOfItem, sectionPreview, sectionsOf, type Place } from './places'
 import { BackLink, Breadcrumbs, Link, go, goBack, setQuery, useQuery, useRoute, useScreenTitle } from './router'
+import { ExplorationsEditor, SoundSettingsEditor, StudioFilmEditor, TestimonialsEditor } from './SectionEditors'
+import { ProjectVideos, ProjectVideosSummary } from './ProjectVideosAdmin'
+import { FeaturedWorkManager, NewProjectScreen, PortfolioList, ProjectEditor } from './ProjectsAdmin'
+import { findRecord } from './portfolioData'
+import { ContentStatus, PreviewDialog, PublishDialog, SaveState, isWaiting, useUnits } from './Publishing'
 import {
   collection,
   discard,
+  flushSave,
+  getAdmin,
   isTextEdited,
   loadAll,
   pageState,
-  publish,
   removeMediaEverywhere,
   replaceMediaEverywhere,
   saveDraft,
-  seedOf,
   setCollection,
   setPage,
   setText,
@@ -116,7 +121,7 @@ function Login({ onDone }: { onDone: () => void }) {
   }
   return (
     <div className="grid min-h-svh place-items-center bg-page px-4">
-      <form onSubmit={submit} noValidate className="w-full max-w-[380px] rounded-[24px] border border-fg/10 bg-card p-8 shadow-[0_24px_60px_-40px_rgba(0,0,16,0.5)]">
+      <form onSubmit={submit} noValidate className="w-full max-w-[380px] rounded-[24px] border edge-10 bg-card p-8 shadow-[0_24px_60px_-40px_rgba(0,0,16,0.5)]">
         <AurelMark width={42} height={39} color="var(--c-logo)" />
         <h1 className="mt-6 text-[24px] leading-[1.15] font-semibold tracking-[-0.03em]">Sign in to manage your website</h1>
         <p className="mt-2 text-[13px] text-text-sub-1">Edit the pages, projects and media of the Aurel Technologies website.</p>
@@ -134,7 +139,7 @@ function Login({ onDone }: { onDone: () => void }) {
           </Field>
         </div>
         {error && (
-          <p role="alert" className="mt-4 text-[13px] text-[#e22020]">
+          <p role="alert" className="mt-4 text-[13px] text-danger">
             {error}
           </p>
         )}
@@ -153,6 +158,7 @@ const NAV = [
   { to: '', label: 'Overview', icon: 'home' },
   { to: 'pages', label: 'Website Pages', icon: 'pages' },
   { to: 'projects', label: 'Projects', icon: 'folder' },
+  { to: 'videos', label: 'Project Videos', icon: 'video' },
   { to: 'media', label: 'Media Library', icon: 'image' },
   { to: 'testimonials', label: 'Testimonials', icon: 'quote' },
   { to: 'navigation', label: 'Navigation & Footer', icon: 'compass' },
@@ -165,7 +171,19 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const route = useRoute()
   const [menu, setMenu] = useState(false)
   useEffect(() => {
-    loadAll().catch((e) => toast((e as Error).message, 'error'))
+    loadAll()
+      .then((r) => {
+        if (r === 'restored') toast('Changes from your last visit that hadn’t reached the server were restored and are being saved.')
+        if (r === 'stale') toast('This browser had unsaved changes from an older draft. The newer saved draft was kept.', 'error')
+      })
+      .catch((e) => toast((e as Error).message, 'error'))
+  }, [])
+  // Changes save on their own a moment after you stop; leaving a screen or hiding the tab saves them at once.
+  useEffect(() => void flushSave(), [route])
+  useEffect(() => {
+    const h = () => document.visibilityState === 'hidden' && void flushSave()
+    document.addEventListener('visibilitychange', h)
+    return () => document.removeEventListener('visibilitychange', h)
   }, [])
   // Leaving the admin with unsaved edits asks first.
   useEffect(() => {
@@ -189,6 +207,8 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     <PagesList />
   ) : section === 'projects' ? (
     <Projects parts={parts.slice(1)} />
+  ) : section === 'videos' || section === 'home-videos' ? (
+    <ProjectVideos parts={parts.slice(1)} legacy={section === 'home-videos'} />
   ) : section === 'media' && parts[1] === 'file' ? (
     <MediaDetails />
   ) : section === 'media' ? (
@@ -207,7 +227,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const current = NAV.find((n) => n.to === (section ?? ''))?.to ?? ''
   return (
     <div className="min-h-svh bg-page text-text-main lg:grid lg:grid-cols-[248px_1fr]">
-      <aside id="admin-menu" className={cx('fixed inset-y-0 left-0 z-40 w-[260px] flex-col border-r border-fg/10 bg-card px-3 py-5 shadow-2xl lg:sticky lg:top-0 lg:flex lg:h-svh lg:w-auto lg:shadow-none', menu ? 'flex' : 'hidden')}>
+      <aside id="admin-menu" className={cx('fixed inset-y-0 left-0 z-40 w-[260px] flex-col border-r edge-10 bg-card px-3 py-5 shadow-2xl lg:sticky lg:top-0 lg:flex lg:h-svh lg:w-auto lg:shadow-none', menu ? 'flex' : 'hidden')}>
         <div className="flex items-center justify-between px-2">
           <Link to="" className="flex items-center gap-2.5">
             <AurelMark width={26} height={24} color="var(--c-logo)" />
@@ -219,13 +239,13 @@ function Shell({ onLogout }: { onLogout: () => void }) {
         </div>
         <nav aria-label="Admin sections" className="mt-8 flex flex-col gap-0.5">
           {NAV.map((n) => (
-            <Link key={n.to} to={n.to} className={cx('flex items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] transition-colors', current === n.to ? 'bg-fg/[0.07] font-medium text-text-main' : 'text-text-sub-1 hover:bg-fg/[0.04] hover:text-text-main')}>
+            <Link key={n.to} to={n.to} className={cx('flex items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] transition-colors', current === n.to ? 'shade-7 font-medium text-text-main' : 'text-text-sub-1 hover:shade-4 hover:text-text-main')}>
               <Icon name={n.icon} className="size-[18px] opacity-80" />
               {n.label}
             </Link>
           ))}
         </nav>
-        <div className="mt-auto space-y-1 border-t border-fg/10 px-2 pt-4 text-[13px]">
+        <div className="mt-auto space-y-1 border-t edge-10 px-2 pt-4 text-[13px]">
           <a href="/" target="_blank" rel="noreferrer" className="flex items-center gap-2 py-1 text-text-sub-1 hover:text-text-main">
             <Icon name="external" /> View the live website
           </a>
@@ -233,7 +253,8 @@ function Shell({ onLogout }: { onLogout: () => void }) {
             type="button"
             className="cursor-pointer py-1 text-text-sub-1 hover:text-text-main"
             onClick={async () => {
-              if (s.dirty && !(await confirmAction({ title: 'Sign out?', body: 'You have changes that aren’t saved. Signing out will lose them. Save your draft first to keep them.', action: 'Sign out anyway', danger: true }))) return
+              await flushSave()
+              if (getAdmin().dirty && !(await confirmAction({ title: 'Sign out?', body: 'Your latest changes couldn’t be saved to the server. They’re kept in this browser and restored next time you sign in here, but not anywhere else.', action: 'Sign out anyway', danger: true }))) return
               await api.logout()
               onLogout()
             }}
@@ -255,6 +276,10 @@ function Shell({ onLogout }: { onLogout: () => void }) {
 function previewPath(route: string) {
   const [section, a, b] = route.split('/')
   if (section === 'pages' && a) return PAGES.find((p) => p.id === a)?.path ?? '/'
+  if (section === 'projects' && a === 'edit' && b) {
+    const r = findRecord(b)
+    return r ? (r.caseStudy ? r.href : '/#about') : '/'
+  }
   if (section === 'projects' && a && b) {
     const item = collection<Item[]>(a).find((p, k) => itemKey(p, k) === b)
     if (a === 'studioCases' && item) return `/studio/${item.slug}`
@@ -280,21 +305,29 @@ function TopBar({ route, onMenu }: { route: string; onMenu: () => void }) {
       setBusy('')
     }
   }
-  const unpublished = !!s.status && !!s.status.draftUpdatedAt && (!s.status.publishedAt || s.status.draftUpdatedAt > s.status.publishedAt)
+  const waiting = useUnits().filter(isWaiting).length
+  const unpublished = waiting > 0
   const path = previewPath(route)
+  const [dialog, setDialog] = useState<'' | 'publish' | 'preview'>('')
   return (
-    <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-fg/10 bg-page/90 px-4 py-2.5 backdrop-blur sm:px-6 lg:px-10">
+    <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b edge-10 bg-page/90 px-4 py-2.5 backdrop-blur sm:px-6 lg:px-10">
       <Btn tone="ghost" className="lg:hidden" onClick={onMenu} aria-label="Open menu" aria-controls="admin-menu">
         <Icon name="menu" className="size-5" />
       </Btn>
       <div className="mr-auto flex min-w-0 items-center gap-2 text-[12.5px] text-text-sub-1">
-        {s.dirty ? <Badge tone="draft">● Unsaved changes</Badge> : unpublished ? <Badge tone="draft">Saved, not published</Badge> : <Badge tone="live">✓ Website up to date</Badge>}
-        <span className="hidden truncate md:inline">{s.dirty ? 'Save a draft to keep them, or publish to put them live.' : `Last published ${fmtDate(s.status?.publishedAt)}`}</span>
+        <SaveState />
+        {unpublished ? (
+          <Link to="" className="hidden truncate underline-offset-2 hover:underline md:inline">
+            {waiting} item{waiting === 1 ? '' : 's'} waiting to be published
+          </Link>
+        ) : (
+          <span className="hidden truncate md:inline">Website up to date · last published {fmtDate(s.status?.publishedAt)}</span>
+        )}
       </div>
       <Btn
         tone="ghost"
         disabled={!!busy || (!s.dirty && !unpublished)}
-        title="Throw away every change since the last publish"
+        title="Throw away every unpublished change"
         onClick={() =>
           run(
             'discard',
@@ -308,17 +341,16 @@ function TopBar({ route, onMenu }: { route: string; onMenu: () => void }) {
       >
         Discard
       </Btn>
-      <Btn disabled={!!busy || !s.dirty} title="Keep your changes without putting them live" onClick={() => run('save', saveDraft, 'Draft saved. Your changes are kept, but not live yet.')}>
-        {busy === 'save' ? 'Saving…' : 'Save Draft'}
+      <Btn disabled={!!busy || !s.dirty || s.save === 'saving'} title="Changes save on their own; this saves them now" onClick={() => run('save', saveDraft, 'Draft saved. Your changes are kept, but not live yet.')}>
+        {s.save === 'saving' ? 'Saving…' : 'Save Draft'}
       </Btn>
       <Btn
         disabled={!!busy}
-        title={`See ${path === '/' ? 'the website' : path} with your changes, in a new tab`}
+        title={`See ${path === '/' ? 'the website' : path} with your changes, at desktop or phone size`}
         onClick={() =>
           run('preview', async () => {
             if (s.dirty) await saveDraft()
-            const [p, hash] = path.split('#')
-            window.open(`${p}?cms-preview=1${hash ? `#${hash}` : ''}`, '_blank')
+            setDialog('preview')
           })
         }
       >
@@ -327,26 +359,24 @@ function TopBar({ route, onMenu }: { route: string; onMenu: () => void }) {
       <Btn
         tone="primary"
         disabled={!!busy || (!s.dirty && !unpublished)}
-        title="Put your changes live on the website"
+        title="Choose what to put live on the website"
         onClick={() =>
-          run(
-            'publish',
-            async () => {
-              if (!(await confirmAction({ title: 'Publish your changes?', body: 'Everything you’ve changed becomes visible to visitors on the live website straight away.', action: 'Publish Changes' }))) return false
-              await publish()
-            },
-            'Published. Your changes are now live.',
-          )
+          run('publish', async () => {
+            if (s.dirty) await saveDraft()
+            setDialog('publish')
+          })
         }
       >
-        {busy === 'publish' ? 'Publishing…' : 'Publish Changes'}
+        Publish Changes
       </Btn>
+      {dialog === 'publish' && <PublishDialog onClose={() => setDialog('')} />}
+      {dialog === 'preview' && <PreviewDialog path={path} onClose={() => setDialog('')} onPublish={() => setDialog('publish')} />}
     </div>
   )
 }
 
 /** The top of every screen: back button, where you are, title, description and actions. */
-function ScreenHeader({ back, crumbs, eyebrow, title, intro, actions, status }: { back?: { to: string; label: string }; crumbs?: Array<{ label: string; to?: string }>; eyebrow?: ReactNode; title: string; intro?: ReactNode; actions?: ReactNode; status?: ReactNode }) {
+export function ScreenHeader({ back, crumbs, eyebrow, title, intro, actions, status }: { back?: { to: string; label: string }; crumbs?: Array<{ label: string; to?: string }>; eyebrow?: ReactNode; title: string; intro?: ReactNode; actions?: ReactNode; status?: ReactNode }) {
   useScreenTitle(title)
   return (
     <div className="mb-7">
@@ -377,16 +407,21 @@ function Overview() {
   const cases = collection<Item[]>('studioCases')
   const all = [...projects, ...cases]
   const live = all.filter((p) => p._status !== 'hidden').length
+  const [publishing, setPublishing] = useState(false)
   return (
     <>
       <ScreenHeader title="Overview" intro="Manage your website’s pages, projects and media. Your edits are kept as a draft and only go live when you choose Publish Changes." />
+      <div className="mb-4">
+        <ContentStatus onPublish={() => setPublishing(true)} />
+        {publishing && <PublishDialog onClose={() => setPublishing(false)} />}
+      </div>
       <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <Card>
           <h2 className="m-0 text-[15px] font-semibold">Website Pages</h2>
           <p className="m-0 mt-1 text-[13px] text-text-sub-1">Open a page to edit its sections in the order visitors see them.</p>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             {PAGES.filter((p) => p.sections.length).map((p) => (
-              <Link key={p.id} to={`pages/${p.id}`} className="group flex items-center justify-between gap-3 rounded-[12px] border border-fg/10 px-4 py-3 transition-colors hover:border-fg/30">
+              <Link key={p.id} to={`pages/${p.id}`} className="group flex items-center justify-between gap-3 rounded-[12px] border edge-10 px-4 py-3 transition-colors hover:edge-30">
                 <span className="min-w-0">
                   <span className="block text-[14px] font-medium">{p.label}</span>
                   <span className="block truncate text-[12px] text-text-sub-2">{p.sections.length} sections</span>
@@ -419,15 +454,15 @@ function Overview() {
         </Card>
         <Card>
           <p className="m-0 text-[12px] text-text-sub-1">Your changes</p>
-          <p className="m-0 mt-2 text-[16px] font-semibold">{s.dirty ? 'Not saved yet' : 'Saved'}</p>
-          <p className="m-0 mt-2 text-[12px] text-text-sub-2">{s.dirty ? 'Use Save Draft at the top to keep them.' : 'Publish to put saved changes live.'}</p>
+          <p className="m-0 mt-2 text-[16px] font-semibold">{s.save === 'saving' ? 'Saving…' : s.save === 'failed' ? 'Save failed' : s.dirty ? 'Not saved yet' : 'Saved as a draft'}</p>
+          <p className="m-0 mt-2 text-[12px] text-text-sub-2">Changes save on their own and stay drafts until you publish them.</p>
         </Card>
       </div>
       <Card className="mt-4">
         <h2 className="m-0 text-[15px] font-semibold">Recent changes</h2>
         <ul className="m-0 mt-3 list-none space-y-2.5 p-0 text-[13px]">
           {s.activity.slice(0, 8).map((a, i) => (
-            <li key={i} className="flex justify-between gap-4 border-t border-fg/[0.06] pt-2.5 first:border-0 first:pt-0">
+            <li key={i} className="flex justify-between gap-4 border-t edge-6 pt-2.5 first:border-0 first:pt-0">
               <span className="min-w-0 truncate">{a.what}</span>
               <span className="shrink-0 text-text-sub-2">{new Date(a.at).toLocaleTimeString(undefined, { timeStyle: 'short' })}</span>
             </li>
@@ -448,7 +483,7 @@ function PagesList() {
   const status = (hidden: boolean) => (hidden ? <Badge tone="hidden">Hidden</Badge> : <Badge tone="live">On the website</Badge>)
   const row = (key: string, label: string, sub: string, to: string, thumb: string, hidden: boolean) => (
     <li key={key}>
-      <Link to={to} className="group flex items-center gap-3 border-t border-fg/[0.07] px-4 py-3 transition-colors hover:bg-fg/[0.025]">
+      <Link to={to} className="group flex items-center gap-3 border-t edge-7 px-4 py-3 transition-colors hover:shade-2.5">
         <Thumb src={thumb} fit="cover" className="h-11 w-16 shrink-0 rounded-[8px]" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[14px] font-medium">{label}</span>
@@ -467,7 +502,7 @@ function PagesList() {
         {PAGES.filter((p) => p.sections.length).map((p) => {
           const hidden = pageState(p.id).status === 'hidden'
           return (
-            <Link key={p.id} to={`pages/${p.id}`} className="group flex flex-col rounded-[18px] border border-fg/10 bg-card p-5 transition-colors hover:border-fg/30">
+            <Link key={p.id} to={`pages/${p.id}`} className="group flex flex-col rounded-[18px] border edge-10 bg-card p-5 transition-colors hover:edge-30">
               <span className="flex items-start justify-between gap-3">
                 <span className="text-[16px] font-semibold tracking-[-0.01em]">{p.label}</span>
                 {status(hidden)}
@@ -567,14 +602,14 @@ function PageOverview({ id }: { id: string }) {
           const i = v.index
           const canMove = !bespoke && v.kind !== 'details' && !v.fixed
           return (
-            <li key={v.key} className={cx('rounded-[16px] border border-fg/10 bg-card transition-colors hover:border-fg/25', !v.enabled && 'bg-card/60')}>
+            <li key={v.key} className={cx('rounded-[16px] border edge-10 bg-card transition-colors hover:edge-25', !v.enabled && 'bg-card/60')}>
               <div className="flex items-stretch gap-3 p-3 sm:gap-4">
                 <Link to={`pages/${page.id}/${v.key}`} className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4" title={`Edit ${v.label}`}>
                   <span className="w-6 shrink-0 text-center font-mono text-[12px] text-text-sub-2">{v.kind === 'details' ? '·' : n + 1}</span>
                   {pv.media ? (
                     <Thumb src={pv.media} fit="cover" className={cx('h-14 w-20 shrink-0 rounded-[10px] sm:h-16 sm:w-24', !v.enabled && 'opacity-50')} />
                   ) : (
-                    <span className="grid h-14 w-20 shrink-0 place-items-center rounded-[10px] bg-fg/[0.04] text-text-sub-2 sm:h-16 sm:w-24">
+                    <span className="grid h-14 w-20 shrink-0 place-items-center rounded-[10px] shade-4 text-text-sub-2 sm:h-16 sm:w-24">
                       <Icon name={v.kind === 'details' ? 'search' : 'pages'} className="size-5 opacity-60" />
                     </span>
                   )}
@@ -587,10 +622,10 @@ function PageOverview({ id }: { id: string }) {
                     </span>
                     <span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-[1.45] text-text-sub-1">{pv.text || v.about || 'No text of its own: open it to see what can be changed.'}</span>
                   </span>
-                  <span className="hidden shrink-0 items-center gap-1 self-center rounded-[10px] border border-fg/15 px-3 py-1.5 text-[13px] font-medium sm:flex">Edit</span>
+                  <span className="hidden shrink-0 items-center gap-1 self-center rounded-[10px] border edge-15 px-3 py-1.5 text-[13px] font-medium sm:flex">Edit</span>
                 </Link>
                 {canMove && (
-                  <div className="flex shrink-0 flex-col justify-center gap-1 border-l border-fg/[0.08] pl-2 sm:flex-row sm:items-center">
+                  <div className="flex shrink-0 flex-col justify-center gap-1 border-l edge-8 pl-2 sm:flex-row sm:items-center">
                     <Btn size="sm" tone="ghost" title="Move up" aria-label={`Move ${v.label} up`} disabled={i === 0 || fixedAt(i - 1)} onClick={() => move(i, -1)}>
                       <Icon name="up" className="size-3.5" />
                     </Btn>
@@ -659,7 +694,7 @@ function AddSectionDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (b: 
       <p className="m-0 mb-4 text-[13px] text-text-sub-1">Choose what to add. It’s placed just before the footer, and opens so you can fill it in. You can move it afterwards.</p>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {BLOCKS.map((b) => (
-          <button key={b.type} type="button" onClick={() => onAdd(b)} className="cursor-pointer rounded-[14px] border border-fg/10 bg-card p-4 text-left transition-colors hover:border-indigo">
+          <button key={b.type} type="button" onClick={() => onAdd(b)} className="cursor-pointer rounded-[14px] border edge-10 bg-card p-4 text-left transition-colors hover:border-indigo">
             <span className="block text-[14px] font-semibold">{b.label}</span>
             <span className="mt-1 block text-[12.5px] leading-[1.45] text-text-sub-1">{b.about}</span>
           </button>
@@ -727,7 +762,7 @@ function SectionEditor({ pageId, sectionKey }: { pageId: string; sectionKey: str
                 block={v.block}
                 onChange={(b) => setPage(page.id, { sections: list.map((y, k) => (k === v.index ? { ...y, block: b } : y)) }, `Edited ${v.label} on ${page.label}`)}
               />
-              <div className="mt-6 flex flex-wrap gap-2 border-t border-fg/10 pt-4">
+              <div className="mt-6 flex flex-wrap gap-2 border-t edge-10 pt-4">
                 <Btn
                   onClick={() => {
                     const copy = { ...structuredClone(list[v.index]), id: `block-${Date.now().toString(36)}` }
@@ -761,7 +796,7 @@ function SectionEditor({ pageId, sectionKey }: { pageId: string; sectionKey: str
             <SectionListCard key={l.id} list={l} />
           ))}
           {v.related.map((r) => (
-            <Link key={r.to} to={r.to} className="group flex items-center justify-between gap-4 rounded-[18px] border border-fg/10 bg-card p-5 transition-colors hover:border-fg/30">
+            <Link key={r.to} to={r.to} className="group flex items-center justify-between gap-4 rounded-[18px] border edge-10 bg-card p-5 transition-colors hover:edge-30">
               <span>
                 <span className="block text-[14px] font-semibold">Manage in {r.label}</span>
                 <span className="block text-[13px] text-text-sub-1">{r.hint}</span>
@@ -782,7 +817,7 @@ function SectionEditor({ pageId, sectionKey }: { pageId: string; sectionKey: str
                 <li key={x.key}>
                   <Link
                     to={`pages/${page.id}/${x.key}`}
-                    className={cx('flex items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-[13px]', x.key === v.key ? 'bg-fg/[0.07] font-medium text-text-main' : 'text-text-sub-1 hover:bg-fg/[0.04] hover:text-text-main', !x.enabled && 'opacity-60')}
+                    className={cx('flex items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-[13px]', x.key === v.key ? 'shade-7 font-medium text-text-main' : 'text-text-sub-1 hover:shade-4 hover:text-text-main', !x.enabled && 'opacity-60')}
                   >
                     <span className="w-4 shrink-0 text-right font-mono text-[10.5px] text-text-sub-2">{x.kind === 'details' ? '·' : k + 1}</span>
                     <span className="truncate">{x.label}</span>
@@ -800,10 +835,10 @@ function SectionEditor({ pageId, sectionKey }: { pageId: string; sectionKey: str
 /** Previous / back / next, at the end of a section or project part. */
 function SectionPager({ prev, next, back }: { prev?: { to: string; label: string }; next?: { to: string; label: string }; back: { to: string; label: string } }) {
   return (
-    <nav aria-label="Move between sections" className="grid gap-2 border-t border-fg/10 pt-5 sm:grid-cols-3">
+    <nav aria-label="Move between sections" className="grid gap-2 border-t edge-10 pt-5 sm:grid-cols-3">
       <div>
         {prev && (
-          <Link to={prev.to} className="flex h-full flex-col rounded-[14px] border border-fg/10 px-4 py-3 transition-colors hover:border-fg/30">
+          <Link to={prev.to} className="flex h-full flex-col rounded-[14px] border edge-10 px-4 py-3 transition-colors hover:edge-30">
             <span className="text-[11.5px] text-text-sub-2">← Previous section</span>
             <span className="truncate text-[13.5px] font-medium">{prev.label}</span>
           </Link>
@@ -816,7 +851,7 @@ function SectionPager({ prev, next, back }: { prev?: { to: string; label: string
       </div>
       <div>
         {next && (
-          <Link to={next.to} className="flex h-full flex-col items-end rounded-[14px] border border-fg/10 px-4 py-3 text-right transition-colors hover:border-fg/30">
+          <Link to={next.to} className="flex h-full flex-col items-end rounded-[14px] border edge-10 px-4 py-3 text-right transition-colors hover:edge-30">
             <span className="text-[11.5px] text-text-sub-2">Next section →</span>
             <span className="max-w-full truncate text-[13.5px] font-medium">{next.label}</span>
           </Link>
@@ -875,7 +910,7 @@ function EntryRow({ e, details }: { e: TextEntry; details?: boolean }) {
     return (
       <Field label="Colour">
         <span className="flex max-w-[280px] items-center gap-2">
-          <input type="color" value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#ffffff'} onChange={(x) => setText(e, x.target.value)} className="h-9 w-11 shrink-0 cursor-pointer rounded-[8px] border border-fg/15 bg-card p-1" aria-label="Pick a colour" />
+          <input type="color" value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#ffffff'} onChange={(x) => setText(e, x.target.value)} className="h-9 w-11 shrink-0 cursor-pointer rounded-[8px] border edge-15 bg-card p-1" aria-label="Pick a colour" />
           <input value={value} onChange={(x) => setText(e, x.target.value)} className={cx(inputCls, 'font-mono text-[13px]')} />
         </span>
       </Field>
@@ -904,7 +939,7 @@ function ButtonRow({ text, link }: { text: TextEntry; link: TextEntry }) {
   useAdmin()
   const value = textValue(link)
   return (
-    <fieldset className="m-0 grid min-w-0 gap-3 rounded-[14px] border border-fg/10 p-4 sm:grid-cols-2">
+    <fieldset className="m-0 grid min-w-0 gap-3 rounded-[14px] border edge-10 p-4 sm:grid-cols-2">
       <legend className="px-1 text-[12.5px] font-semibold">Button</legend>
       <Field label="Button text">
         <input value={textValue(text)} onChange={(x) => setText(text, x.target.value)} className={inputCls} />
@@ -972,7 +1007,7 @@ function EntryFields({ entries, details }: { entries: TextEntry[]; details?: boo
     return (
       <div className="space-y-3">
         {chunks.map((c, i) => (
-          <details key={c[0].key} className="group rounded-[14px] border border-fg/10" open={chunks.length <= 3}>
+          <details key={c[0].key} className="group rounded-[14px] border edge-10" open={chunks.length <= 3}>
             <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 text-[13.5px] font-medium">
               <span className="w-5 font-mono text-[11px] text-text-sub-2">{i + 1}</span>
               {c.find((e) => e.kind === 'media' && textValue(e)) && <Thumb src={textValue(c.find((e) => e.kind === 'media' && textValue(e))!)} fit="cover" className="h-9 w-12 rounded-[6px]" />}
@@ -980,7 +1015,7 @@ function EntryFields({ entries, details }: { entries: TextEntry[]; details?: boo
               <span className="text-[12px] font-normal text-text-sub-2 group-open:hidden">Edit</span>
               <span className="hidden text-[12px] font-normal text-text-sub-2 group-open:inline">Close</span>
             </summary>
-            <div className="space-y-4 border-t border-fg/10 p-4">{rows(c)}</div>
+            <div className="space-y-4 border-t edge-10 p-4">{rows(c)}</div>
           </details>
         ))}
       </div>
@@ -999,9 +1034,9 @@ function EntryFields({ entries, details }: { entries: TextEntry[]; details?: boo
         )
       })}
       {iface.length > 0 && (
-        <details className="rounded-[14px] border border-fg/10">
+        <details className="rounded-[14px] border edge-10">
           <summary className="cursor-pointer px-4 py-3 text-[13px] font-medium text-text-sub-1">Screen-reader labels ({iface.length})</summary>
-          <div className="space-y-4 border-t border-fg/10 p-4">
+          <div className="space-y-4 border-t edge-10 p-4">
             <p className="m-0 text-[12px] text-text-sub-2">Read aloud to people using screen readers. Visitors don’t see them.</p>
             {iface.map((e) => (
               <EntryRow key={e.key} e={e} />
@@ -1023,8 +1058,16 @@ function SectionListCard({ list }: { list: SectionList }) {
     <Card>
       <h2 className="m-0 text-[15px] font-semibold">{list.label}</h2>
       {list.hint && <p className="m-0 mt-1 mb-4 text-[12.5px] text-text-sub-2">{list.hint}</p>}
-      {list.id === 'featured' ? (
-        <SlugPicker value={value as string[]} onChange={set} options={collection<Item[]>('studioCases').map((c) => ({ slug: String(c.slug), title: String(c.name ?? c.slug), thumb: firstMedia(c as Json, String(c.slug)) }))} />
+      {list.id === 'featuredWork' ? (
+        <FeaturedWorkManager />
+      ) : list.id === 'portfolioPanels' ? (
+        <ProjectVideosSummary />
+      ) : list.id === 'explorations' ? (
+        <ExplorationsEditor />
+      ) : list.id === 'testimonials' ? (
+        <TestimonialsEditor />
+      ) : list.id === 'studioFilm' ? (
+        <StudioFilmEditor />
       ) : (
         <JsonField name={list.id === 'introCards' ? 'cards' : list.id} label="In this list" value={value} onChange={set} />
       )}
@@ -1040,10 +1083,10 @@ function SlugPicker({ value, onChange, options }: { value: string[]; onChange: (
     <div className="space-y-4">
       <div>
         <p className="m-0 mb-2 text-[12.5px] font-medium">Shown, in this order</p>
-        {!chosen.length && <p className="m-0 rounded-[12px] border border-dashed border-fg/15 px-4 py-4 text-center text-[12.5px] text-text-sub-2">None chosen. Add projects from the list below.</p>}
+        {!chosen.length && <p className="m-0 rounded-[12px] border border-dashed edge-15 px-4 py-4 text-center text-[12.5px] text-text-sub-2">None chosen. Add projects from the list below.</p>}
         <ol className="m-0 list-none space-y-2 p-0">
           {chosen.map((o, i) => (
-            <li key={o.slug} className="flex items-center gap-3 rounded-[12px] border border-fg/10 bg-card px-2 py-1.5">
+            <li key={o.slug} className="flex items-center gap-3 rounded-[12px] border edge-10 bg-card px-2 py-1.5">
               <span className="w-5 text-center font-mono text-[11px] text-text-sub-2">{i + 1}</span>
               <Thumb src={o.thumb} fit="cover" className="h-10 w-14 rounded-[6px]" />
               <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{o.title}</span>
@@ -1065,7 +1108,7 @@ function SlugPicker({ value, onChange, options }: { value: string[]; onChange: (
           <p className="m-0 mb-2 text-[12.5px] font-medium">Not shown</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {rest.map((o) => (
-              <button key={o.slug} type="button" onClick={() => onChange([...value, o.slug])} className="cursor-pointer overflow-hidden rounded-[12px] border border-fg/10 bg-card text-left transition-colors hover:border-indigo">
+              <button key={o.slug} type="button" onClick={() => onChange([...value, o.slug])} className="cursor-pointer overflow-hidden rounded-[12px] border edge-10 bg-card text-left transition-colors hover:border-indigo">
                 <Thumb src={o.thumb} fit="cover" className="aspect-[4/3] w-full" />
                 <span className="flex items-center justify-between gap-2 px-2.5 py-2 text-[12.5px]">
                   <span className="truncate">{o.title}</span>
@@ -1108,7 +1151,7 @@ function BlockEditor({ block, onChange }: { block: Block; onChange: (b: Block) =
         )}
         <JsonField name="section" value={rest as Json} onChange={(v) => onChange({ ...(v as object), type, ...('src' in block ? { src } : {}), ...('projects' in block ? { projects } : {}), ...('buttonLabel' in block ? { buttonLabel, buttonHref } : {}), ...(background ? { background } : {}) } as Block)} />
         {'buttonLabel' in block && (
-          <fieldset className="m-0 grid min-w-0 gap-3 rounded-[14px] border border-fg/10 p-4 sm:grid-cols-2">
+          <fieldset className="m-0 grid min-w-0 gap-3 rounded-[14px] border edge-10 p-4 sm:grid-cols-2">
             <legend className="px-1 text-[12.5px] font-semibold">Button</legend>
             <Field label="Button text" hint="Leave empty to show no button.">
               <input value={String(buttonLabel ?? '')} onChange={(e) => set({ buttonLabel: e.target.value })} className={inputCls} />
@@ -1147,50 +1190,34 @@ const PROJECT_TABS = [
 const titleOf = (p: Item) => String(p.title ?? p.name ?? (p.hero as Item)?.title ?? p.slug ?? 'Untitled').replace(/\*/g, '')
 const thumbOf = (collectionId: string, p: Item) => (collectionId === 'studioCases' ? picSrc(String(p.slug), p.card as unknown as Pic) || firstMedia(p as Json, String(p.slug)) : firstMedia(p as Json))
 
+/**
+ * Projects: the unified list and editor (ProjectsAdmin.tsx). The earlier per-collection screens stay reachable at their
+ * addresses (projects/<collection>/<slug>[/<part>]) for editing every detail of a record, and for the Works gallery.
+ */
 function Projects({ parts }: { parts: string[] }) {
   useAdmin()
   const [tab, slug, part] = parts
-  if (tab === 'new') return <NewProject />
-  const active = PROJECT_TABS.find((t) => t.id === tab)?.id ?? 'projects'
-  if (slug && part) return <ProjectPartEditor collectionId={active} slug={slug} partKey={part} />
-  if (slug) return <ProjectOverview collectionId={active} slug={slug} />
-  return <ProjectList active={active} />
+  if (tab === 'new') return <NewProjectScreen />
+  if (tab === 'edit' && slug) return <ProjectEditor slug={slug} tab={part} />
+  const active = PROJECT_TABS.find((t) => t.id === tab)?.id
+  if (active && slug && part) return <ProjectPartEditor collectionId={active} slug={slug} partKey={part} />
+  if (active && slug) return <ProjectOverview collectionId={active} slug={slug} />
+  return <PortfolioList works={<ProjectList active="works" />} forceTab={active === 'works' ? 'works' : undefined} />
 }
 
+/** The Works gallery (pieces without a case study), shown under Projects → Works gallery. */
 function ProjectList({ active }: { active: string }) {
   const q = useQuery().get('q') ?? ''
   const items = collection<Item[]>(active)
-  const featured = collection<string[]>('featured')
   const set = (next: Item[], what: string) => setCollection(active, next, what)
-  const isFeat = (p: Item) => (active === 'studioCases' ? featured.includes(String(p.slug)) : p._featured !== false)
-  const toggleFeat = (p: Item, i: number) => {
-    if (active === 'studioCases') setCollection('featured', isFeat(p) ? featured.filter((s) => s !== p.slug) : [...featured, String(p.slug)], `${isFeat(p) ? 'Removed' : 'Added'} ${titleOf(p)} ${isFeat(p) ? 'from' : 'to'} featured work`)
-    else set(items.map((x, k) => (k === i ? { ...x, _featured: !isFeat(p) } : x)), `Changed featured work`)
-  }
   const shown = items.map((p, i) => ({ p, i })).filter(({ p }) => titleOf(p).toLowerCase().includes(q.toLowerCase()))
   const tabInfo = PROJECT_TABS.find((t) => t.id === active)!
   return (
     <>
-      <ScreenHeader
-        title="Projects"
-        intro="Your work, in the order it’s listed on the website. Open one to edit it, or use the controls to reorder, hide or feature it."
-        actions={
-          <Btn tone="primary" onClick={() => go('projects/new')}>
-            <Icon name="plus" /> New Project
-          </Btn>
-        }
-      />
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <div role="tablist" className="flex flex-wrap gap-1 rounded-full bg-fg/[0.05] p-1">
-          {PROJECT_TABS.map((t) => (
-            <button key={t.id} role="tab" aria-selected={active === t.id} type="button" onClick={() => go(`projects/${t.id}`)} className={cx('cursor-pointer rounded-full px-4 py-1.5 text-[13px]', active === t.id ? 'bg-card font-medium shadow-sm' : 'text-text-sub-1 hover:text-text-main')}>
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <input value={q} onChange={(e) => setQuery({ q: e.target.value })} placeholder="Search by name…" className={cx(inputCls, 'max-w-[260px]')} aria-label="Search projects" />
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <p className="m-0 mr-auto text-[13px] text-text-sub-1">{tabInfo.about}</p>
+        <input value={q} onChange={(e) => setQuery({ q: e.target.value })} placeholder="Search by name…" className={cx(inputCls, 'max-w-[260px]')} aria-label="Search works" />
       </div>
-      <p className="m-0 mb-4 text-[13px] text-text-sub-1">{tabInfo.about}</p>
       {!items.length ? (
         <Empty title="Nothing here yet" action={active === 'projects' ? <Btn tone="primary" onClick={() => go('projects/new')}>New Project</Btn> : undefined}>
           {active === 'works' ? 'Pieces you add to the Works gallery appear here.' : 'Projects you add appear here.'}
@@ -1201,7 +1228,7 @@ function ProjectList({ active }: { active: string }) {
         <Card className="overflow-hidden p-0">
           <ol className="m-0 list-none p-0">
             {shown.map(({ p, i }) => (
-              <li key={`${itemKey(p, i)}-${i}`} className="flex flex-wrap items-center gap-2 border-t border-fg/[0.07] px-3 py-2.5 first:border-0 sm:px-4">
+              <li key={`${itemKey(p, i)}-${i}`} className="flex flex-wrap items-center gap-2 border-t edge-7 px-3 py-2.5 first:border-0 sm:px-4">
                 <Link to={`projects/${active}/${encodeURIComponent(itemKey(p, i))}`} className="flex min-w-0 flex-1 items-center gap-3">
                   <Thumb src={thumbOf(active, p)} fit="cover" className="h-12 w-[72px] shrink-0 rounded-[8px]" />
                   <span className="min-w-0">
@@ -1212,11 +1239,6 @@ function ProjectList({ active }: { active: string }) {
                   </span>
                 </Link>
                 {p._status === 'hidden' ? <Badge tone="hidden">Hidden</Badge> : <Badge tone="live">On the website</Badge>}
-                {active !== 'works' && (
-                  <label className="flex cursor-pointer items-center gap-1.5 px-2 text-[12px] text-text-sub-1" title="Show it in the homepage’s featured work">
-                    <input type="checkbox" checked={isFeat(p)} onChange={() => toggleFeat(p, i)} className="size-3.5 accent-[#010172]" /> Featured
-                  </label>
-                )}
                 <span className="flex items-center">
                   <Btn size="sm" tone="ghost" title="Move up" aria-label={`Move ${titleOf(p)} up`} disabled={i === 0 || !!q} onClick={() => set(swap(items, i, i - 1), 'Reordered projects')}>
                     <Icon name="up" className="size-3.5" />
@@ -1285,7 +1307,7 @@ function setAt(v: unknown, path: Array<string | number>, value: unknown): unknow
 const ENGINEERING_ORDER = ['hero', 'client', 'location', 'designedBy', 'services', 'scope', 'objectives', 'requirements', 'challenge', 'approach', 'designs', 'board', 'comparison', 'documentation', 'systems', 'outcome', 'delivered', 'unpublished', 'preview', 'labels']
 
 /** The parts of a project, in the order its page shows them, then its other details. */
-function projectParts(collectionId: string, p: Item): Part[] {
+export function projectParts(collectionId: string, p: Item): Part[] {
   if (collectionId === 'studioCases') {
     const sections = (p.sections as Item[]) ?? []
     return [
@@ -1301,7 +1323,7 @@ function projectParts(collectionId: string, p: Item): Part[] {
   const out: Part[] = [
     { key: 'basics', label: 'Basics', about: 'The name, kind of work and summary shown wherever the project is listed.', base: [], keys: ['title', 'discipline', 'type', 'categories', 'summary'] },
     { key: 'image', label: 'Card image', about: 'The picture shown on project cards.', base: [], keys: ['image'] },
-    { key: 'film', label: 'Film', about: 'The project film, played in the homepage’s featured work. Leave empty to show the card image instead.', base: [], keys: ['video'] },
+    { key: 'film', label: 'Film', about: 'Optional. The project film, played in the homepage’s featured work and in the case study’s film section. Leave empty to show the card image instead and hide the film section.', base: [], keys: ['video'] },
   ]
   const eng = p.engineering as Item | undefined
   if (eng) {
@@ -1412,12 +1434,12 @@ function ProjectOverview({ collectionId, slug }: { collectionId: string; slug: s
             return (
               <li key={part.key}>
                 {extra && n === parts.length - 3 && <p className="m-0 mt-6 mb-2 text-[12px] font-medium text-text-sub-2">Other details</p>}
-                <Link to={`projects/${collectionId}/${encodeURIComponent(slug)}/${part.key}${qs}`} className="group flex items-center gap-3 rounded-[16px] border border-fg/10 bg-card p-3 transition-colors hover:border-fg/25 sm:gap-4">
+                <Link to={`projects/${collectionId}/${encodeURIComponent(slug)}/${part.key}${qs}`} className="group flex items-center gap-3 rounded-[16px] border edge-10 bg-card p-3 transition-colors hover:edge-25 sm:gap-4">
                   <span className="w-6 shrink-0 text-center font-mono text-[12px] text-text-sub-2">{extra ? '·' : n + 1}</span>
                   {thumb ? (
                     <Thumb src={thumb} fit="cover" className="h-14 w-20 shrink-0 rounded-[10px] sm:h-16 sm:w-24" />
                   ) : (
-                    <span className="grid h-14 w-20 shrink-0 place-items-center rounded-[10px] bg-fg/[0.04] text-text-sub-2 sm:h-16 sm:w-24">
+                    <span className="grid h-14 w-20 shrink-0 place-items-center rounded-[10px] shade-4 text-text-sub-2 sm:h-16 sm:w-24">
                       <Icon name="pages" className="size-5 opacity-60" />
                     </span>
                   )}
@@ -1425,7 +1447,7 @@ function ProjectOverview({ collectionId, slug }: { collectionId: string; slug: s
                     <span className="block text-[14.5px] font-semibold">{part.label}</span>
                     <span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-[1.45] text-text-sub-1">{text && text !== 'Item' ? text : part.about}</span>
                   </span>
-                  <span className="hidden shrink-0 rounded-[10px] border border-fg/15 px-3 py-1.5 text-[13px] font-medium sm:block">Edit</span>
+                  <span className="hidden shrink-0 rounded-[10px] border edge-15 px-3 py-1.5 text-[13px] font-medium sm:block">Edit</span>
                 </Link>
               </li>
             )
@@ -1477,43 +1499,6 @@ function ProjectPartEditor({ collectionId, slug, partKey }: { collectionId: stri
   )
 }
 
-function NewProject() {
-  const [kind, setKind] = useState<'studio' | 'engineering'>('studio')
-  const [title, setTitle] = useState('')
-  const create = () => {
-    const name = title.trim()
-    if (!name) return toast('Give the project a name.', 'error')
-    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-    const projects = collection<Item[]>('projects')
-    if (projects.some((p) => p.slug === slug)) return toast('A project with that name already exists.', 'error')
-    const template = seedOf<Item[]>('projects').find((p) => p.discipline === kind && !p.engineering) ?? seedOf<Item[]>('projects')[0]
-    const blank = (v: Json): Json => (typeof v === 'string' ? '' : Array.isArray(v) ? [] : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blank(x)])) : v)
-    const item = { ...(blank(template as Json) as Item), slug, title: name, discipline: kind, categories: [], href: `/works/${slug}`, _status: 'hidden' } as Item
-    delete (item as Record<string, unknown>).engineering
-    setCollection('projects', [...projects, item], `Added project ${name}`)
-    go(`projects/projects/${slug}`)
-  }
-  return (
-    <>
-      <ScreenHeader back={{ to: 'projects', label: 'Back to Projects' }} title="New Project" intro="Give it a name to start. It stays hidden from the website until you choose to show it, so you can fill it in first." />
-      <Card className="max-w-[520px] space-y-4">
-        <Field label="Project name">
-          <input value={title} onChange={(e) => setTitle(e.target.value)} className={inputCls} autoFocus onKeyDown={(e) => e.key === 'Enter' && create()} />
-        </Field>
-        <Field label="Division">
-          <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className={inputCls}>
-            <option value="studio">Aurel Studio</option>
-            <option value="engineering">Aurel Engineering</option>
-          </select>
-        </Field>
-        <Btn tone="primary" onClick={create}>
-          Create Project
-        </Btn>
-      </Card>
-    </>
-  )
-}
-
 /* Media ------------------------------------------------------------------------------------------------------------ */
 
 /** Every media value the content uses, for "in use" checks across the whole library at once. */
@@ -1521,7 +1506,7 @@ function useUsedIndex() {
   const s = useAdmin()
   return useMemo(() => {
     const values = new Set(s.manifest.map((e) => textValue(e)))
-    const json = JSON.stringify(Object.fromEntries(['projects', 'studioCases', 'works', 'introCards', 'testimonials', 'explorations', 'site', 'metrics'].map((id) => [id, collection(id)])))
+    const json = JSON.stringify(Object.fromEntries(['projects', 'studioCases', 'works', 'introCards', 'testimonials', 'explorations', 'site', 'metrics', 'sound'].map((id) => [id, collection(id)])))
     const cases = collection<Item[]>('studioCases')
     return (path: string) => {
       if (values.has(path) || json.includes(JSON.stringify(path))) return true
@@ -1535,14 +1520,14 @@ function useUsedIndex() {
 function MediaLibrary() {
   const query = useQuery()
   const q = query.get('q') ?? ''
-  const type = (query.get('type') ?? 'all') as 'all' | 'image' | 'video' | 'uploads' | 'unused'
+  const type = (query.get('type') ?? 'all') as 'all' | 'image' | 'video' | 'sound' | 'uploads' | 'unused'
   const { list, reload } = useMediaList()
   const used = useUsedIndex()
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   const shown = (list ?? []).filter(
     (m) =>
-      (type === 'all' || (type === 'uploads' ? m.path.startsWith('/uploads/') : type === 'unused' ? !used(m.path) : (type === 'video') === m.type.startsWith('video'))) &&
+      (type === 'all' || (type === 'uploads' ? m.path.startsWith('/uploads/') : type === 'unused' ? !used(m.path) : type === 'sound' ? m.type.startsWith('audio') : !m.type.startsWith('audio') && (type === 'video') === m.type.startsWith('video'))) &&
       m.path.toLowerCase().includes(q.toLowerCase()),
   )
   const [limit, setLimit] = useState(120)
@@ -1584,6 +1569,7 @@ function MediaLibrary() {
           <option value="all">All files</option>
           <option value="image">Images</option>
           <option value="video">Videos</option>
+          <option value="sound">Sound</option>
           <option value="uploads">Your uploads</option>
           <option value="unused">Not used anywhere</option>
         </select>
@@ -1596,13 +1582,13 @@ function MediaLibrary() {
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {shown.slice(0, limit).map((m) => (
-            <Link key={m.path} to={`media/file?path=${encodeURIComponent(m.path)}`} className="group overflow-hidden rounded-[12px] border border-fg/10 bg-card text-left transition-colors hover:border-fg/35">
+            <Link key={m.path} to={`media/file?path=${encodeURIComponent(m.path)}`} className="group overflow-hidden rounded-[12px] border edge-10 bg-card text-left transition-colors hover:edge-35">
               <Thumb src={m.path} className="aspect-[4/3] w-full" />
               <span className="block px-2.5 py-2">
                 <span className="block truncate text-[12px] font-medium text-text-main">{mediaName(m.path)}</span>
                 <span className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-text-sub-2">
                   <span>
-                    {m.type.startsWith('video') ? 'Video' : 'Image'} · {fmtSize(m.size)}
+                    {m.type.startsWith('video') ? 'Video' : m.type.startsWith('audio') ? 'Sound' : 'Image'} · {fmtSize(m.size)}
                   </span>
                   {used(m.path) ? <span className="text-[#05800c] dark:text-[#38e04a]">In use</span> : <span>Not used</span>}
                 </span>
@@ -1709,7 +1695,7 @@ function MediaDetails() {
       <ScreenHeader back={back} crumbs={[{ label: 'Media Library', to: 'media' }, { label: mediaName(path) }]} title={mediaName(path)} status={places.length ? <Badge tone="live">In use</Badge> : <Badge tone="hidden">Not used</Badge>} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(300px,1fr)]">
         <div>
-          <button type="button" onClick={() => setZoom(true)} title="Preview larger" className="block w-full cursor-zoom-in overflow-hidden rounded-[16px] border border-fg/10 bg-[repeating-conic-gradient(#0000_0_25%,#8881_0_50%)] bg-[length:20px_20px]">
+          <button type="button" onClick={() => setZoom(true)} title="Preview larger" className="block w-full cursor-zoom-in overflow-hidden rounded-[16px] border edge-10 checker bg-[length:20px_20px]">
             {kind === 'video' ? (
               <video src={path} controls muted playsInline className="max-h-[60vh] w-full bg-black" onLoadedMetadata={(e) => setDims(`${e.currentTarget.videoWidth} × ${e.currentTarget.videoHeight} · ${fmtDuration(e.currentTarget.duration)}`)} />
             ) : (
@@ -1741,7 +1727,7 @@ function MediaDetails() {
               <ul className="m-0 mt-3 list-none space-y-1.5 p-0">
                 {places.map((p) => (
                   <li key={p.label}>
-                    <Link to={p.to} className="flex items-center justify-between gap-3 rounded-[8px] px-2 py-1.5 text-[13px] hover:bg-fg/[0.04]">
+                    <Link to={p.to} className="flex items-center justify-between gap-3 rounded-[8px] px-2 py-1.5 text-[13px] hover:shade-4">
                       <span>{p.label}</span>
                       <Icon name="chevron" className="size-3.5 text-text-sub-2" />
                     </Link>
@@ -1806,9 +1792,9 @@ function TestimonialsView() {
   useAdmin()
   return (
     <>
-      <ScreenHeader title="Testimonials" intro="The client quotes in the homepage’s testimonials, in the order they’re shown. Open one to edit it." actions={<Btn onClick={() => go('pages/home/testimonials')}>See the homepage section</Btn>} />
+      <ScreenHeader title="Testimonials" intro="The quotes in the homepage’s testimonials, in the order they’re shown. Open one to edit it, or mark it as a draft or a sample." actions={<Btn onClick={() => go('pages/home/testimonials')}>See the homepage section</Btn>} />
       <Card>
-        <JsonField name="testimonials" label="Testimonials" value={collection<Json>('testimonials')} onChange={(v) => setCollection('testimonials', v, 'Updated testimonials')} />
+        <TestimonialsEditor />
       </Card>
     </>
   )
@@ -1903,6 +1889,10 @@ function SettingsView() {
     'src/pages/EngineeringCaseStudy.tsx': 'Aurel Engineering case studies',
     'src/components/CaseStudyKit.tsx': 'Shared case-study parts',
     'src/components/PageKit.tsx': 'Shared page parts',
+    'src/components/RelatedProjects.tsx': '“Other projects” at the end of each case study',
+    'src/components/CaseFilm.tsx': 'Case-study films',
+    'src/components/Lightbox.tsx': 'Full-screen image viewer',
+    'src/components/BoardBreakdown.tsx': 'Engineering board breakdown',
   }
   return (
     <>
@@ -1918,6 +1908,11 @@ function SettingsView() {
           Social profiles are in <Link to="navigation" className="underline">Navigation &amp; Footer</Link>. The logo and browser icon are part of the website’s design and aren’t changed here.
         </p>
       </Card>
+      <h2 id="sound" className="mt-10 mb-1 text-[17px] font-semibold">Sound &amp; audio</h2>
+      <p className="m-0 mb-4 text-[13px] text-text-sub-1">The spoken greeting on the homepage. Changes save as a draft like everything else, and reach the website when you publish.</p>
+      <Card className="max-w-[640px]">
+        <SoundSettingsEditor />
+      </Card>
       <h2 className="mt-10 mb-1 text-[17px] font-semibold">Wording used on every case study</h2>
       <p className="m-0 mb-4 text-[13px] text-text-sub-1">Labels that every case study shares, such as “Case study” and “Next project”.</p>
       <div className="space-y-4">
@@ -1925,11 +1920,11 @@ function SettingsView() {
           const list = templates.filter((e) => e.file === f)
           if (!list.length) return null
           return (
-            <details key={f} className="rounded-[18px] border border-fg/10 bg-card">
+            <details key={f} className="rounded-[18px] border edge-10 bg-card">
               <summary className="cursor-pointer px-5 py-4 text-[14px] font-semibold">
                 {names[f] ?? f} <span className="font-normal text-text-sub-2">· {list.length}</span>
               </summary>
-              <div className="border-t border-fg/10 p-5">
+              <div className="border-t edge-10 p-5">
                 <EntryFields entries={list} />
               </div>
             </details>

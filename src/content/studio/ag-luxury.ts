@@ -23,7 +23,7 @@ export const agLuxury: StudioCase = {
     title: 'AG Luxury — Aurel Studio case study',
     description: 'AG Luxury: a landing page for a luxury real estate brand that reflects sophistication, exclusivity and timeless elegance while staying easy to navigate. A website design case study by Aurel Studio.',
   },
-  theme: { ink: '#1C1C1C', accent: '#690011', onAccent: '#FFFFFF', deep: '#1C1C1C', soft: '#F1F0ED', tint: '#DFDEDA' },
+  theme: { ink: '#1C1C1C', accent: '#690011', onAccent: '#FFFFFF', deep: '#1C1C1C', soft: '#F1F0ED', tint: '#DFDEDA' , display: { family: 'Bodoni Moda', weight: 500, tracking: '-0.02em', italic: true }, onDark: '#DFDEDA'},
   category: 'Website design',
   card: hero,
   attribution: 'Designed by Pelumi Kehinde · Aurel Studio',
@@ -39,6 +39,10 @@ export const agLuxury: StudioCase = {
       ['Platforms', 'Desktop and mobile'],
     ],
     main: hero,
+    // Art direction: the site on a laptop in a real room, full-bleed (Pexels photo, Pexels licence; page mapped in).
+    layout: 'cinema',
+    backdrop: { name: 'photo-home', w: 2000, h: 1333, widths: [900, 1600, 2000], alt: 'The AG Luxury home page on a laptop on a coffee table in a living room.' },
+    second: wide('mobile-home', 800, 2327, [400, 800], 'The AG Luxury home page on a phone.'),
   },
   sections: [
     {
@@ -111,7 +115,6 @@ export const agLuxury: StudioCase = {
         { name: 'Light Stone', hex: '#DFDEDA', role: 'Light sections and navigation' },
         { name: 'Rich Black', hex: '#1C1C1C', role: 'Heroes and footer' },
       ],
-      colourNote: 'As published in the original colour guide. Roles are as seen in the designs.',
       type: { family: 'Butler', text: 'Light, for main headings, hero titles and titles. Paired with Montserrat for everything else.' },
     },
     {

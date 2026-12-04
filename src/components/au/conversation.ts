@@ -17,7 +17,8 @@ export type Entry =
   | { kind: 'note'; note: 'busy' | 'offline' | 'failed' }
   | { kind: 'contact' }
 
-type State = { entries: Entry[]; busy: boolean; service: string }
+/** `writing`: AU's reply as it streams in, shown until it is complete ('' while AU is thinking). */
+type State = { entries: Entry[]; busy: boolean; writing: string; service: string }
 
 const KEY = 'aurel-au'
 function load(): State {
@@ -26,15 +27,15 @@ function load(): State {
     if (raw) {
       const s = JSON.parse(raw) as { entries?: Entry[]; service?: string }
       // Only the conversation itself is kept; notes about failed requests are not worth restoring.
-      return { entries: (s.entries ?? []).filter((e) => e.kind === 'user' || e.kind === 'au'), busy: false, service: s.service ?? '' }
+      return { entries: (s.entries ?? []).filter((e) => e.kind === 'user' || e.kind === 'au'), busy: false, writing: '', service: s.service ?? '' }
     }
   } catch {
     /* storage unavailable */
   }
-  return { entries: [], busy: false, service: '' }
+  return { entries: [], busy: false, writing: '', service: '' }
 }
 
-let state: State = typeof window === 'undefined' ? { entries: [], busy: false, service: '' } : load()
+let state: State = typeof window === 'undefined' ? { entries: [], busy: false, writing: '', service: '' } : load()
 const listeners = new Set<() => void>()
 let abort: AbortController | null = null
 
@@ -69,21 +70,24 @@ function context() {
 }
 
 async function converse(list: Entry[]) {
-  set({ busy: true })
+  set({ busy: true, writing: '' })
   const ctrl = new AbortController()
   abort = ctrl
   try {
-    const out = await askAU(history(list), context(), ctrl.signal)
+    const out = await askAU(history(list), context(), (writing) => abort === ctrl && set({ writing }), ctrl.signal)
     if (out.brief) applyFromAu(out.brief)
-    set({ entries: [...state.entries, { kind: 'au', text: out.reply, actions: out.actions.length ? out.actions : undefined }], service: out.service || state.service })
+    set({ entries: [...state.entries, { kind: 'au', text: out.reply, actions: out.actions.length ? out.actions : undefined }], writing: '', service: out.service || state.service })
   } catch (err) {
     if (ctrl.signal.aborted) return
+    // A reply cut off part-way is withdrawn rather than left half-written.
     const kind = err instanceof AuError ? err.kind : 'failed'
-    set({ entries: [...state.entries, { kind: 'note', note: kind === 'busy' ? 'busy' : kind === 'offline' ? 'offline' : 'failed' }] })
+    set({ entries: [...state.entries, { kind: 'note', note: kind === 'busy' ? 'busy' : kind === 'offline' ? 'offline' : 'failed' }], writing: '' })
     console.warn('[AU]', err)
   } finally {
-    if (abort === ctrl) abort = null
-    set({ busy: false })
+    if (abort === ctrl) {
+      abort = null
+      set({ busy: false })
+    }
   }
 }
 
@@ -111,5 +115,6 @@ export const showContact = () => set({ entries: [...state.entries, { kind: 'cont
 /** Ends the conversation and forgets it. */
 export function reset() {
   abort?.abort()
-  set({ entries: [], busy: false, service: '' })
+  abort = null
+  set({ entries: [], busy: false, writing: '', service: '' })
 }

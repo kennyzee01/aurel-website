@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { Reveal } from '../components/CaseStudyKit'
 import { text, wrap } from '../components/PageKit'
-import { EXPLORATIONS, type Exploration } from '../content/explorations'
+import { EXPLORATIONS, showsLogo, type Exploration } from '../content/explorations'
 import { Enter, Words, enter } from '../components/Motion'
 
 /** Seconds each brand takes to pass, so the speed stays the same however many brands there are. */
@@ -10,25 +10,51 @@ const SECONDS_PER_BRAND = 3.6
 const wordmark =
   'flex items-center gap-3 text-[clamp(1.5rem,1.1rem+1.4vw,2.5rem)] leading-none font-semibold tracking-[-0.035em] whitespace-nowrap text-text-main/40 transition-colors duration-500 ease-[cubic-bezier(0.2,0,0,1)] hover:text-text-main/85'
 
-function Brand({ e }: { e: Exploration }) {
-  const logo = e.logo && (
+/** A brand's logo at its own proportions, the height of the wordmark's capitals, never cropped or stretched. */
+export function BrandLogo({ e, decorative = false }: { e: Exploration; decorative?: boolean }) {
+  const logo = e.logo!
+  const known = logo.width > 0 && logo.height > 0
+  const ratio = known ? `${logo.width} / ${logo.height}` : undefined
+  // Logos share the same area rather than the same height, so a long wordmark doesn't outweigh a compact one: about
+  // 1.15em tall at 3:1, shorter when wider, never above 1.3em. A logo beside the name is smaller.
+  const height = known ? `${Math.min(1.3, Math.sqrt(4.4 / (logo.width / logo.height))).toFixed(3)}em` : '1.1em'
+  const size = decorative ? 'block h-[0.9em] w-auto shrink-0' : 'block w-auto max-w-[6.5em] shrink-0'
+  const box = decorative ? {} : { height }
+  return e.logoColour === 'original' ? (
+    // Full colour: quieted like the wordmarks, brought up on hover with them.
+    <img src={logo.src} alt={decorative ? '' : e.brand} draggable={false} className={`${size} object-contain opacity-60 transition-opacity duration-500 [*:hover>&]:opacity-100`} style={{ ...box, aspectRatio: ratio }} />
+  ) : (
+    // Drawn in the wordmark's colour through the logo's shape, so it follows the theme and the hover like the text does.
     <span
-      aria-hidden
-      className="block h-[0.9em] shrink-0 bg-current"
-      style={{ aspectRatio: `${e.logo.width} / ${e.logo.height}`, mask: `url(${e.logo.src}) center / contain no-repeat`, WebkitMask: `url(${e.logo.src}) center / contain no-repeat` }}
+      role={decorative ? undefined : 'img'}
+      aria-label={decorative ? undefined : e.brand}
+      aria-hidden={decorative || undefined}
+      className={`${size} bg-current`}
+      style={{ ...box, aspectRatio: ratio ?? '3 / 1', mask: `url("${logo.src}") center / contain no-repeat`, WebkitMask: `url("${logo.src}") center / contain no-repeat` }}
     />
+  )
+}
+
+function Brand({ e }: { e: Exploration }) {
+  // Entries from before the logo/name choice showed a logo (when they had one) before the name: they still do.
+  const legacy = !e.display && !!e.logo?.src
+  const content = legacy ? (
+    <>
+      <BrandLogo e={{ ...e, logoColour: e.logoColour ?? 'text' }} decorative />
+      {e.brand}
+    </>
+  ) : showsLogo(e) ? (
+    <BrandLogo e={e} />
+  ) : (
+    e.brand
   )
   // Linked only once its case study exists; until then it is presentational, with no dead link.
   return e.href ? (
     <a href={e.href} aria-label={`${e.brand}: independent concept case study`} className={`${wordmark} rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo`}>
-      {logo}
-      {e.brand}
+      {content}
     </a>
   ) : (
-    <span className={wordmark}>
-      {logo}
-      {e.brand}
-    </span>
+    <span className={wordmark}>{content}</span>
   )
 }
 
@@ -36,8 +62,8 @@ function Brand({ e }: { e: Exploration }) {
 function Run({ hidden = false }: { hidden?: boolean }) {
   return (
     <ul aria-hidden={hidden || undefined} className={`m-0 flex shrink-0 list-none items-center p-0 ${hidden ? 'motion-reduce:hidden' : 'motion-reduce:w-full motion-reduce:shrink motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:gap-y-8'}`}>
-      {EXPLORATIONS.map((e) => (
-        <li key={e.brand} className="px-7 md:px-10 lg:px-12">
+      {EXPLORATIONS.map((e, i) => (
+        <li key={`${e.brand}-${i}`} className="px-7 md:px-10 lg:px-12">
           <Brand e={e} />
         </li>
       ))}

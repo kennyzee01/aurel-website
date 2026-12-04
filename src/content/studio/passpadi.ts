@@ -33,7 +33,7 @@ export const passpadi: StudioCase = {
     title: 'Passpadi — Aurel Studio case study',
     description: 'Passpadi: an AI study companion that turns notes into quizzes, explains tough questions step by step and simulates real exams. A product design case study by Aurel Studio.',
   },
-  theme: { ink: '#2D000B', accent: '#FE134D', onAccent: '#FFFFFF', deep: '#2D000B', soft: '#F4F4F4', tint: '#FFE7ED' },
+  theme: { ink: '#2D000B', accent: '#FE134D', onAccent: '#FFFFFF', deep: '#2D000B', soft: '#F4F4F4', tint: '#FFE7ED' , display: { family: 'Plus Jakarta Sans', weight: 700, tracking: '-0.045em' }},
   category: 'Product design',
   card: photo('lifestyle', ''),
   attribution: 'Designed by Pelumi Kehinde · Aurel Studio',
@@ -49,6 +49,9 @@ export const passpadi: StudioCase = {
       ['Typeface', 'Plus Jakarta Sans'],
     ],
     main: S.home,
+    // Art direction: a study companion: the app in a student’s everyday setting opens the page.
+    layout: 'cinema',
+    backdrop: photo('lifestyle', 'A Passpadi quiz on an iPhone, leaning against a blue chair.'),
     second: S.quiz,
   },
   sections: [
@@ -58,7 +61,7 @@ export const passpadi: StudioCase = {
       title: 'A study buddy *built for exams.*',
       body: [
         'Students face bulky textbooks, piles of notes and exam pressure, often with no one to help when they get stuck. Reading alone doesn’t prepare them for real test conditions.',
-        'Passpadi makes studying simpler. Notes become quizzes and summaries, a photo of a question returns a step-by-step solution, and an exam mode recreates the timed pressure of the real thing.',
+        'Passpadi makes studying simpler. Notes become quizzes and summaries, a photo of a question returns a step-by-step solution, and an exam mode brings the timed pressure of the real thing.',
       ],
       facts: [
         ['Project', 'Passpadi app'],
@@ -68,6 +71,13 @@ export const passpadi: StudioCase = {
         ['Audience', 'Secondary school students, university and college students, self-learners'],
       ],
       visual: { screens: [S.home, S.quiz, S.explain], caption: 'Home, a timed quiz and a step-by-step explanation.', bg: '#FFE7ED' },
+    },
+    // A photographed moment: the real screen in a real scene (Pexels photo, Pexels licence; screen mapped in).
+    {
+      kind: 'showcase',
+      layout: 'bleed',
+      caption: 'Exam practice, one question at a time.',
+      shots: [{ name: 'photo-desk', w: 2000, h: 1333, widths: [900, 1600, 2000], alt: 'A Passpadi quiz question on a phone held in both hands over a dark desk with a laptop and notebook.' }],
     },
     {
       kind: 'statement',
@@ -94,7 +104,7 @@ export const passpadi: StudioCase = {
         { q: 'Find it difficult to practise under real exam conditions', results: [['Of students surveyed', 65]] },
         { q: 'Get stuck on tough questions and waste time looking for solutions online', results: [['Of students surveyed', 58]] },
       ],
-      note: 'Research insights as published in the original case study.',
+      note: 'Insights from research with 25 students.',
       insights: [
         'Students need step-by-step explanations, not just answers.',
         'They need a way to turn their notes into practice exams.',
@@ -218,7 +228,6 @@ export const passpadi: StudioCase = {
         { name: 'Blue', hex: '#3362D1', role: 'Stuck? Snap It, Solve It' },
         { name: 'Light grey', hex: '#F4F4F4', role: 'Backgrounds' },
       ],
-      colourNote: 'As published in the original typography and colour guide. Roles are as seen in the screens.',
       type: { family: 'Plus Jakarta Sans', stack: "'Plus Jakarta Sans', sans-serif", text: 'Bold and regular, on a scale from 64 down to 12.' },
       logo: { image: photo('logo-print', 'The Passpadi mark, in white on a black print, on a white floor.'), text: 'The Passpadi mark.' },
       applications: [
@@ -237,7 +246,6 @@ export const passpadi: StudioCase = {
         { title: 'Students', text: 'Reported that studying felt faster and less stressful.' },
         { title: 'The client', text: 'Was excited about how the design solved real student pain points while keeping the experience simple.' },
       ],
-      note: 'As reported in the original case study.',
     },
     {
       kind: 'video',

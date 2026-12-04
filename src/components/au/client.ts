@@ -8,8 +8,11 @@ import { AU_CONFIG } from './config'
 
 export type AuMessage = { role: 'user' | 'assistant'; content: string }
 export type AuAction = 'book' | 'enquiry' | 'contact'
-/** What AU understood of the visitor's project, as ids from content/start.ts and short summaries in their words. */
-export type AuBrief = { area?: string; service?: string; summary?: string; goals?: string; timeline?: string }
+/**
+ * What AU understood of the visitor's project, as ids from content/start.ts and short summaries in their words.
+ * `details`: audience, stage, constraints and the like, for the form's "Anything else" answer.
+ */
+export type AuBrief = { area?: string; service?: string; summary?: string; goals?: string; timeline?: string; details?: string }
 export type AuReply = { reply: string; actions: AuAction[]; service: string; brief?: AuBrief }
 
 /** Why a reply didn't arrive, so the panel can say something useful. */
@@ -21,23 +24,7 @@ export class AuError extends Error {
   }
 }
 
-export async function askAU(messages: AuMessage[], context: Record<string, string>, signal?: AbortSignal): Promise<AuReply> {
-  let res: Response
-  try {
-    res = await fetch(AU_CONFIG.chatEndpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages, context }),
-      signal,
-    })
-  } catch (err) {
-    if (signal?.aborted) throw err
-    throw new AuError('failed', 'The network request failed.')
-  }
-  if (res.status === 503) throw new AuError('offline', 'AU is not configured on the server.')
-  if (res.status === 429) throw new AuError('busy', 'Too many messages.')
-  if (!res.ok) throw new AuError('failed', `AU's server answered ${res.status}.`)
-  const data = (await res.json()) as Partial<AuReply>
+const toReply = (data: Partial<AuReply>): AuReply => {
   if (typeof data.reply !== 'string' || !data.reply.trim()) throw new AuError('failed', 'Empty reply.')
   return {
     reply: data.reply.trim(),
@@ -45,6 +32,59 @@ export async function askAU(messages: AuMessage[], context: Record<string, strin
     service: typeof data.service === 'string' ? data.service : '',
     brief: data.brief && typeof data.brief === 'object' ? data.brief : undefined,
   }
+}
+
+/**
+ * Asks AU for its reply. `onText` receives the reply as it is written (the whole text so far, each time); the promise
+ * resolves with the finished reply and its next steps. Endpoints that don't stream answer with JSON instead.
+ */
+export async function askAU(messages: AuMessage[], context: Record<string, string>, onText: (text: string) => void, signal?: AbortSignal): Promise<AuReply> {
+  let res: Response
+  try {
+    res = await fetch(AU_CONFIG.chatEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream, application/json' },
+      body: JSON.stringify({ messages, context }),
+      signal,
+    })
+  } catch (err) {
+    if (signal?.aborted) throw err
+    throw new AuError('failed', 'The network request failed.')
+  }
+  if (res.status === 503) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string }
+    throw body.error === 'not_configured' ? new AuError('offline', 'AU is not configured on the server.') : new AuError('busy', 'AU is busy.')
+  }
+  if (res.status === 429) throw new AuError('busy', 'Too many messages.')
+  if (!res.ok) throw new AuError('failed', `AU's server answered ${res.status}.`)
+  if (!(res.headers.get('content-type') ?? '').includes('text/event-stream') || !res.body) return toReply((await res.json()) as Partial<AuReply>)
+
+  // Server-sent events: `delta` {text}, `reset`, then `done` {reply…} or `error` {error}.
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  let text = ''
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += value
+      let end: number
+      while ((end = buffer.indexOf('\n\n')) >= 0) {
+        const frame = buffer.slice(0, end)
+        buffer = buffer.slice(end + 2)
+        const event = /^event: (.*)$/m.exec(frame)?.[1]
+        const data = JSON.parse(/^data: (.*)$/m.exec(frame)?.[1] ?? '{}') as { text?: string; error?: string } & Partial<AuReply>
+        if (event === 'delta' && data.text) onText((text += data.text))
+        else if (event === 'reset') onText((text = ''))
+        else if (event === 'done') return toReply(data)
+        else if (event === 'error') throw new AuError(data.error === 'busy' ? 'busy' : 'failed', `AU couldn't answer (${data.error}).`)
+      }
+    }
+  } catch (err) {
+    if (signal?.aborted || err instanceof AuError) throw err
+    throw new AuError('failed', 'The reply was cut off.')
+  }
+  throw new AuError('failed', 'The reply was cut off.')
 }
 
 /* Enquiries -------------------------------------------------------------------------------------------------------- */

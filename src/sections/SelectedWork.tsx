@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Reveal } from '../components/CaseStudyKit'
 import { Label, text } from '../components/PageKit'
+import { ALL_FILTER, type PortfolioFilter } from '../content/filters'
 import { CaseCard, ShowcaseFilter, ShowcasePagination, type Case } from './DivisionShowcase'
 import { usePages } from './usePages'
 
@@ -45,15 +46,15 @@ export function SelectedWork({
   label: string
   title: ReactNode
   intro: ReactNode
-  /** Filter options after "All". The filter is shown when there is more than one. */
-  filters: string[]
+  /** Filter options after "All" (content/filters.ts); items match by id. The filter is shown when there is more than one. */
+  filters: PortfolioFilter[]
   /** Show each filter's number of projects. */
   counts?: boolean
   items: WorkItem[]
 }) {
-  const [filter, setFilter] = useState('All')
-  const options = ['All', ...filters]
-  const matches = items.filter((it) => filter === 'All' || it.filters.includes(filter))
+  const [filter, setFilter] = useState(ALL_FILTER.id)
+  const options = [ALL_FILTER, ...filters]
+  const matches = items.filter((it) => filter === ALL_FILTER.id || it.filters.includes(filter))
   const { page, setPage, pages, shown, goTo, panelRef } = usePages(matches)
   const titleId = `${id}-title`
   const panelId = `${id}-panel`
@@ -77,7 +78,7 @@ export function SelectedWork({
                 options={options}
                 value={filter}
                 controls={panelId}
-                counts={counts ? Object.fromEntries(options.map((o) => [o, o === 'All' ? items.length : items.filter((it) => it.filters.includes(o)).length])) : undefined}
+                counts={counts ? Object.fromEntries(options.map((o) => [o.id, o.id === ALL_FILTER.id ? items.length : items.filter((it) => it.filters.includes(o.id)).length])) : undefined}
                 onChange={(f) => {
                   setFilter(f)
                   setPage(1)
@@ -90,7 +91,7 @@ export function SelectedWork({
               ))}
               {shown.length === 0 && (
                 <p className="rounded-[24px] border border-white/[0.08] px-6 py-14 text-center text-[16px] text-white/70" style={{ backgroundColor: card }}>
-                  No {filter.toLowerCase()} projects are published yet.
+                  No {(options.find((o) => o.id === filter)?.label ?? filter).toLowerCase()} projects are published yet.
                 </p>
               )}
             </div>

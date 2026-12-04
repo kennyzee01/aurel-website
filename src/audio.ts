@@ -4,12 +4,13 @@ import { useSyncExternalStore } from 'react'
  * Aurel's interface sound. A handful of short sounds synthesised with the Web Audio API (no audio files, no library),
  * all from the same soft palette: sine and triangle tones with fast envelopes, through one low-pass and one quiet master.
  *
- * Off by default, and nothing ever plays until the visitor has switched it on. The choice is remembered, but the audio
- * engine itself is only created inside a click, so a returning visitor who left it on still never hears anything
- * unprompted. One delegated click listener (see `installSound`) plays the sound a control declares with
- * `data-sound="nav|press|select|open"`; plain links and buttons get the quiet default, and tabs and links into a
- * project's page the selection sound. Scrolling, animation and
- * automatic changes never reach it. If audio is blocked or unsupported everything here quietly does nothing.
+ * This is also the one sound preference for the whole site: the switch beside the theme control sets it, and the
+ * homepage greeting (greeting.ts) follows it too. It is on for a first visit; a visitor's own choice is remembered in
+ * this browser (`aurel-sound`: 'on' | 'off') and always wins over that default. The audio engine itself is only
+ * created inside a click, so nothing here plays unprompted. One delegated click listener (see `installSound`) plays
+ * the sound a control declares with `data-sound="nav|press|select|open"`; plain links and buttons get the quiet
+ * default, and tabs and links into a project's page the selection sound. Scrolling, animation and automatic changes
+ * never reach it. If audio is blocked or unsupported everything here quietly does nothing.
  */
 
 export type SoundName = 'nav' | 'press' | 'select' | 'open' | 'theme-dark' | 'theme-light' | 'on'
@@ -20,11 +21,11 @@ const MIN_GAP_MS = 55 // rapid clicks never stack into a burst
 const MAX_VOICES = 3
 
 const listeners = new Set<() => void>()
-let enabled = false
+let enabled = true
 try {
-  enabled = localStorage.getItem(KEY) === 'on'
+  enabled = localStorage.getItem(KEY) !== 'off' // no saved choice yet: on
 } catch {
-  /* storage unavailable: off */
+  /* storage unavailable: the default, for this visit */
 }
 
 let ctx: AudioContext | null = null
@@ -39,7 +40,10 @@ const subscribe = (cb: () => void) => {
   return () => void listeners.delete(cb)
 }
 
-export const useSoundEnabled = () => useSyncExternalStore(subscribe, () => enabled, () => false)
+export const useSoundEnabled = () => useSyncExternalStore(subscribe, () => enabled, () => true)
+/** The current preference, and changes to it, for code outside React (greeting.ts). */
+export const isSoundEnabled = () => enabled
+export const subscribeSound = subscribe
 
 /** Creates the engine. Only called from a user gesture. */
 function engine(): AudioContext | null {
@@ -63,7 +67,7 @@ function engine(): AudioContext | null {
 }
 
 /** True while a page video is audibly playing: interface sounds stay out of its way. */
-const mediaPlaying = () => Array.from(document.querySelectorAll('video')).some((v) => !v.paused && !v.muted && v.volume > 0)
+export const mediaPlaying = () => Array.from(document.querySelectorAll('video')).some((v) => !v.paused && !v.muted && v.volume > 0)
 
 type Tone = { f: number; to?: number; at?: number; dur: number; gain: number; type?: OscillatorType; attack?: number }
 

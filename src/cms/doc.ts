@@ -41,7 +41,8 @@ export type CmsDoc = {
   text: Record<string, string>
   data: Record<string, unknown>
   pages: Record<string, PageState>
-  meta: { updatedAt?: string; publishedAt?: string; publishedBy?: string }
+  /** `touched`: when each piece of content (admin/contentStatus.ts) last had a change saved. */
+  meta: { updatedAt?: string; publishedAt?: string; publishedBy?: string; touched?: Record<string, string> }
 }
 
 export const emptyDoc = (): CmsDoc => ({ schema: 1, text: {}, data: {}, pages: {}, meta: {} })

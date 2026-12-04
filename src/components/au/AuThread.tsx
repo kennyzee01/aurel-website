@@ -1,7 +1,7 @@
 import { useEffect, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { AU_GOLD, AuFace } from './AuFace'
 import { AU_CONFIG, mailto, whatsappLink } from './config'
-import { retry, say, useConversation, type Entry } from './conversation'
+import { reset, retry, say, useConversation, type Entry } from './conversation'
 import type { AuAction } from './client'
 
 /*
@@ -68,7 +68,7 @@ const NOTES: Record<Extract<Entry, { kind: 'note' }>['note'], { title: string; t
 
 /** The messages. `scroller` is the element that scrolls, kept at the newest message. */
 export function AuMessages({ onAction, still }: { onAction: (a: AuAction) => void; still: boolean }) {
-  const { entries, busy } = useConversation()
+  const { entries, busy, writing } = useConversation()
   if (!entries.length && !busy) return null
   return (
     <ol className="mt-6 flex list-none flex-col gap-4 border-t border-black/[0.06] p-0 pt-6">
@@ -128,7 +128,8 @@ export function AuMessages({ onAction, still }: { onAction: (a: AuAction) => voi
           </li>
         )
       })}
-      {busy && (
+      {/* AU thinking, then its reply as it is written. Read out once complete (the finished message), not word by word. */}
+      {busy && !writing && (
         <li className="flex items-center gap-2.5 text-[13px] text-[#6b6b76]" aria-label="AU is replying">
           <AuFace mood="think" size={22} still={still} />
           <span className="au-dots" aria-hidden>
@@ -138,17 +139,35 @@ export function AuMessages({ onAction, still }: { onAction: (a: AuAction) => voi
           </span>
         </li>
       )}
+      {busy && writing && (
+        <li className="flex gap-2.5" aria-hidden>
+          <AuFace mood="think" size={22} className="mt-0.5 shrink-0" still={still} />
+          <p className="m-0 min-w-0 flex-1 text-[14.5px] leading-[1.6] whitespace-pre-wrap">{writing}</p>
+        </li>
+      )}
+      {!busy && entries.some((e) => e.kind === 'user') && (
+        <li className="flex justify-center pt-1">
+          <button type="button" onClick={reset} className="cursor-pointer rounded-full px-2.5 py-1 text-[12px] text-[#8a8a94] underline decoration-black/15 underline-offset-2 transition-colors hover:text-[#000010] hover:decoration-black/40 focus-visible:outline-2 focus-visible:outline-[#000010]">
+            Start a new conversation
+          </button>
+        </li>
+      )}
     </ol>
   )
 }
 
 /** Keeps a scrolling element at the newest message. */
 export function useStickToBottom(ref: React.RefObject<HTMLElement | null>, still: boolean) {
-  const { entries, busy } = useConversation()
+  const { entries, busy, writing } = useConversation()
   useEffect(() => {
     const el = ref.current
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: still ? 'auto' : 'smooth' })
   }, [entries, busy, still, ref])
+  // While a reply streams in, follow it without animating every few words.
+  useEffect(() => {
+    const el = ref.current
+    if (el && writing) el.scrollTop = el.scrollHeight
+  }, [writing, ref])
 }
 
 /** The box to write in. Enter sends; Shift+Enter starts a new line. */

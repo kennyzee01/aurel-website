@@ -21,7 +21,7 @@ export const urbanThreads: StudioCase = {
     title: 'Urban Threads — Aurel Studio case study',
     description: 'Urban Threads: an e-commerce website for a Gen Z streetwear brand, bold, minimal and built around drops, trends and self-expression. A website design case study by Aurel Studio.',
   },
-  theme: { ink: '#1A1A1A', accent: '#E44E3C', onAccent: '#FFFFFF', deep: '#1A1A1A', soft: '#EFEFEF', tint: '#FBE4E0' },
+  theme: { ink: '#1A1A1A', accent: '#E44E3C', onAccent: '#FFFFFF', deep: '#1A1A1A', soft: '#EFEFEF', tint: '#FBE4E0' , display: { family: 'Archivo Black', weight: 400, tracking: '-0.03em' }},
   category: 'Website design',
   card: hero,
   attribution: 'Designed by Pelumi Kehinde · Aurel Studio',
@@ -52,6 +52,13 @@ export const urbanThreads: StudioCase = {
         ['Designer', 'Pelumi Kehinde'],
         ['Navigation', 'Men, Women, Kids, Beauty'],
       ],
+    },
+    // A photographed moment: the real screen in a real scene (Pexels photo, Pexels licence; screen mapped in).
+    {
+      kind: 'showcase',
+      layout: 'bleed',
+      caption: 'The home page hero, on a laptop.',
+      shots: [{ name: 'photo-laptop', w: 2000, h: 1125, widths: [900, 1600, 2000], alt: 'The Urban Threads home page on a laptop in a bright, white room.' }],
     },
     {
       kind: 'gallery',
@@ -88,7 +95,6 @@ export const urbanThreads: StudioCase = {
         { name: 'Near-black', hex: '#1A1A1A', role: 'Type and headings' },
         { name: 'Light grey', hex: '#EFEFEF', role: 'Page background' },
       ],
-      colourNote: 'Sampled from the designs.',
     },
     {
       kind: 'video',

@@ -14,7 +14,9 @@ import type { Pic, StudioCase } from './types'
 const slide = (name: string, h: number, alt: string): Pic => ({ name, w: 1600, h, widths: [900, 1600], alt })
 const mobile = (name: string, alt: string): Pic => ({ name, w: 758, h: 1591, widths: [400, 758], alt })
 
-const hero = slide('hero', 2208, 'The Newcly home page: a purple arc over “Speed Meets Perfection in Every Project We Deliver”, Book a Call and See Our Work, and “Why Teams Choose Us” with four linked qualities around the Newcly name, with the contact page behind.')
+// The home page alone, cut from the Behance hero slide (the slide also stacks the contact page behind it, which is a
+// later section of the same page, not a second page). Shown on the laptop from its top.
+const home: Pic = { name: 'home-page', w: 1226, h: 2046, widths: [900, 1226], alt: 'The Newcly home page: a purple arc over “Speed Meets Perfection in Every Project We Deliver”, Book a Call and See Our Work, then “Why Teams Choose Us” with four linked qualities around the Newcly name.' }
 
 export const newcly: StudioCase = {
   slug: 'newcly',
@@ -23,7 +25,7 @@ export const newcly: StudioCase = {
     title: 'Newcly — Aurel Studio case study',
     description: 'Newcly: a dark, fast-paced website for a studio that builds premium websites and brands at record speed. A website design case study by Aurel Studio.',
   },
-  theme: { ink: '#16131F', accent: '#7850D8', onAccent: '#FFFFFF', deep: '#111111', soft: '#F3F1F8', tint: '#E8E2F7' },
+  theme: { ink: '#16131F', accent: '#7850D8', onAccent: '#FFFFFF', deep: '#111111', soft: '#F3F1F8', tint: '#E8E2F7' , display: { family: 'Space Grotesk', weight: 700, tracking: '-0.045em' }},
   category: 'Website design',
   card: slide('cases', 1497, ''),
   attribution: 'Designed by Pelumi Kehinde · Aurel Studio',
@@ -37,7 +39,8 @@ export const newcly: StudioCase = {
       ['Platforms', 'Desktop and mobile'],
       ['Pages', 'Home, case studies, contact'],
     ],
-    main: hero,
+    main: home,
+    second: mobile('mobile-home', 'The Newcly home page on a phone.'),
   },
   sections: [
     {
@@ -54,6 +57,16 @@ export const newcly: StudioCase = {
         ['Designer', 'Pelumi Kehinde'],
         ['Services shown', 'Brand design, UI/UX design, product development, marketing'],
       ],
+    },
+    // A photographed moment: the real screen in a real scene (Pexels photo, Pexels licence; screen mapped in).
+    {
+      kind: 'showcase',
+      layout: 'feature',
+      tone: 'deep',
+      label: 'The home page',
+      title: 'Speed, *on the screen.*',
+      body: 'The dark, purple-lit home page on a laptop: the arc, the promise of speed without compromise, and Book a Call.',
+      shots: [{ name: 'photo-typing', w: 1600, h: 2400, widths: [900, 1600], alt: 'The Newcly home page on a laptop, hands on the keyboard.' }],
     },
     {
       kind: 'gallery',
@@ -98,7 +111,6 @@ export const newcly: StudioCase = {
         { name: 'Near-black', hex: '#111111', role: 'Page background' },
         { name: 'White', hex: '#FFFFFF', role: 'Buttons, cards and forms' },
       ],
-      colourNote: 'Sampled from the designs.',
     },
     {
       kind: 'video',

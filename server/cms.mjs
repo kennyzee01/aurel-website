@@ -8,6 +8,11 @@
     cms/history/<time>.json       every published version, newest 30 kept
     public/uploads/               uploaded media (originals in public/assets are never modified or deleted)
 
+  Media storage sits behind server/mediaStore.mjs. Today that is the local disk: it works in development and on any
+  server with a persistent disk, NOT on Vercel, whose functions have a read-only, throwaway filesystem (an upload there
+  would vanish). To host the CMS, add an object-store implementation there (S3, R2, Vercel Blob…) that returns a public
+  https URL: the admin and the site store and play any https media URL, so nothing else changes. See cms/README.md.
+
   Authentication (DEVELOPMENT ONLY): one account, CMS_USERNAME / CMS_PASSWORD from the server environment, defaulting
   to Admin / Admin. A successful login returns a random session token held in this process's memory for 8 hours.
   The credentials are checked here on the server and never shipped to the browser. Replace `auth` below (and keep the
@@ -17,12 +22,9 @@
 import { randomBytes } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
+import { createMediaStore } from './mediaStore.mjs'
 
-const MEDIA_TYPES = {
-  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml',
-  '.gif': 'image/gif', '.avif': 'image/avif', '.mp4': 'video/mp4', '.webm': 'video/webm',
-}
-const UPLOADABLE = new Set(['.jpg', '.jpeg', '.png', '.webp', '.svg', '.mp4', '.webm'])
+const UPLOADABLE = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif', '.svg', '.mp4', '.m4v', '.webm', '.mp3', '.m4a', '.wav', '.ogg'])
 const MAX_UPLOAD = 200 * 1024 * 1024
 const SESSION_MS = 8 * 60 * 60 * 1000
 const HISTORY_KEEP = 30
@@ -88,27 +90,16 @@ async function writeJson(file, data) {
   await fs.mkdir(path.dirname(file), { recursive: true })
   const tmp = `${file}.tmp`
   await fs.writeFile(tmp, JSON.stringify(data, null, 2))
-  await fs.rename(tmp, file)
-}
-
-async function walk(dir, base, out = []) {
-  let entries = []
-  try {
-    entries = await fs.readdir(dir, { withFileTypes: true })
-  } catch {
-    return out
-  }
-  for (const e of entries) {
-    const full = path.join(dir, e.name)
-    if (e.isDirectory()) await walk(full, base, out)
-    else {
-      const ext = path.extname(e.name).toLowerCase()
-      if (!MEDIA_TYPES[ext]) continue
-      const st = await fs.stat(full)
-      out.push({ path: '/' + path.relative(base, full).split(path.sep).join('/'), size: st.size, modified: st.mtime.toISOString(), type: MEDIA_TYPES[ext] })
+  // On Windows the rename fails for a moment while another process (the dev server serving the file, a virus scan)
+  // has it open; try again briefly before giving up.
+  for (let i = 0; ; i++) {
+    try {
+      return await fs.rename(tmp, file)
+    } catch (e) {
+      if (i >= 8 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e
+      await new Promise((r) => setTimeout(r, 60 * (i + 1)))
     }
   }
-  return out
 }
 
 /** Upload names: lower-case, safe characters only, extension checked. */
@@ -124,6 +115,21 @@ function svgIsSafe(buf) {
   return s.includes('<svg') && !/<script|javascript:|\son[a-z]+\s*=|<foreignobject|<iframe|<embed|<object/.test(s)
 }
 
+/** A video's first bytes match its type: MP4/M4V carry an `ftyp` box, WebM starts with the EBML header. */
+function videoLooksValid(buf, ext) {
+  if (ext === '.webm') return buf.length > 4 && buf.readUInt32BE(0) === 0x1a45dfa3
+  return buf.length > 12 && buf.toString('latin1', 4, 8) === 'ftyp'
+}
+
+/** The same check for sound files (the greeting): MP3 (an ID3 tag or a frame sync), M4A, WAV or OGG. */
+function audioLooksValid(buf, ext) {
+  if (buf.length < 12) return false
+  if (ext === '.mp3') return buf.toString('latin1', 0, 3) === 'ID3' || (buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0)
+  if (ext === '.m4a') return buf.toString('latin1', 4, 8) === 'ftyp'
+  if (ext === '.wav') return buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WAVE'
+  return buf.toString('latin1', 0, 4) === 'OggS'
+}
+
 /* The handler ------------------------------------------------------------------------------------------------------ */
 
 /**
@@ -136,7 +142,7 @@ export function createCmsHandler(root, getEnv, scanText) {
   const publishedFile = path.join(root, 'public', 'cms', 'published.json')
   const historyDir = path.join(root, 'cms', 'history')
   const publicDir = path.join(root, 'public')
-  const uploadsDir = path.join(publicDir, 'uploads')
+  const store = createMediaStore(publicDir, getEnv())
 
   return async function handle(req, res) {
     const url = new URL(req.url || '/', 'http://localhost')
@@ -181,12 +187,17 @@ export function createCmsHandler(root, getEnv, scanText) {
         return send(res, 200, { updatedAt: doc.meta.updatedAt })
       }
       if (route === '/publish' && method === 'POST') {
-        const draft = await readJson(draftFile)
+        // With a document in the body, only some of the draft's changes are published (the admin builds the live
+        // version from them); the draft keeps everything else. Without one, the whole draft is published.
+        const body = (await readBody(req)).toString()
+        const chosen = body ? JSON.parse(body).doc : undefined
+        if (chosen && chosen.schema !== 1) return send(res, 400, { error: 'Not a CMS document.' })
+        const draft = chosen || (await readJson(draftFile))
         if (!draft) return send(res, 400, { error: 'There is no draft to publish.' })
         const at = new Date().toISOString()
         draft.meta = { ...(draft.meta || {}), publishedAt: at, publishedBy: session.user }
         await writeJson(publishedFile, draft)
-        await writeJson(draftFile, draft)
+        if (!chosen) await writeJson(draftFile, draft)
         await writeJson(path.join(historyDir, `${at.replace(/[:.]/g, '-')}.json`), draft)
         const old = (await fs.readdir(historyDir)).sort().reverse().slice(HISTORY_KEEP)
         await Promise.all(old.map((f) => fs.unlink(path.join(historyDir, f)).catch(() => undefined)))
@@ -205,36 +216,24 @@ export function createCmsHandler(root, getEnv, scanText) {
 
       if (route === '/manifest') return send(res, 200, await scanText())
 
-      if (route === '/media' && method === 'GET') {
-        const files = [...(await walk(path.join(publicDir, 'assets'), publicDir)), ...(await walk(uploadsDir, publicDir))]
-        return send(res, 200, files)
-      }
+      // Media goes through the store (server/mediaStore.mjs): the local disk today, an object store later.
+      if (route === '/media' && method === 'GET') return send(res, 200, await store.list())
+      if (route === '/media/storage' && method === 'GET') return send(res, 200, store.info)
       if (route === '/media' && method === 'POST') {
         const { ext, name } = safeName(url.searchParams.get('name') || 'file')
-        if (!UPLOADABLE.has(ext)) return send(res, 415, { error: `${ext || 'This file type'} is not supported. Use JPG, PNG, WebP, SVG, MP4 or WebM.` })
+        if (!UPLOADABLE.has(ext)) return send(res, 415, { error: `${ext || 'This file type'} is not supported. Use JPG, PNG, WebP, GIF, AVIF, SVG, MP4, M4V or WebM (or MP3, M4A, WAV or OGG for sound).` })
         const buf = await readBody(req, MAX_UPLOAD)
         if (ext === '.svg' && !svgIsSafe(buf)) return send(res, 422, { error: 'This SVG contains scripts or embedded content and was not uploaded.' })
-        await fs.mkdir(uploadsDir, { recursive: true })
-        let final = name
-        for (let i = 2; await fs.stat(path.join(uploadsDir, final)).then(() => true, () => false); i++) final = name.replace(ext, `-${i}${ext}`)
-        await fs.writeFile(path.join(uploadsDir, final), buf)
-        return send(res, 200, { path: `/uploads/${final}`, size: buf.length, type: MEDIA_TYPES[ext] })
+        if (['.mp4', '.m4v', '.webm'].includes(ext) && !videoLooksValid(buf, ext)) return send(res, 422, { error: 'This file isn’t a playable video (its contents don’t match its name). Export it again as MP4 (H.264) and upload that.' })
+        if (['.mp3', '.m4a', '.wav', '.ogg'].includes(ext) && !audioLooksValid(buf, ext)) return send(res, 422, { error: 'This file isn’t a playable sound file (its contents don’t match its name). Export it again as MP3 and upload that.' })
+        return send(res, 200, await store.put(name, buf, ext))
       }
       if (route === '/media/rename' && method === 'POST') {
         const { from, to } = JSON.parse((await readBody(req)).toString())
-        if (!String(from).startsWith('/uploads/')) return send(res, 403, { error: 'Only uploaded files can be renamed; the original site assets keep their paths.' })
-        const src = path.join(publicDir, from)
-        const { ext, name } = safeName(String(to))
-        if (ext !== path.extname(src).toLowerCase()) return send(res, 400, { error: 'Keep the same file extension.' })
-        const dest = path.join(uploadsDir, name)
-        if (await fs.stat(dest).then(() => true, () => false)) return send(res, 409, { error: 'A file with that name already exists.' })
-        await fs.rename(src, dest)
-        return send(res, 200, { path: `/uploads/${name}` })
+        return send(res, 200, await store.rename(String(from), safeName(String(to)).name))
       }
       if (route === '/media' && method === 'DELETE') {
-        const p = url.searchParams.get('path') || ''
-        if (!p.startsWith('/uploads/') || p.includes('..')) return send(res, 403, { error: 'Only uploaded files can be deleted; the original site assets are protected.' })
-        await fs.unlink(path.join(publicDir, p))
+        await store.remove(url.searchParams.get('path') || '')
         return send(res, 200, { ok: true })
       }
 

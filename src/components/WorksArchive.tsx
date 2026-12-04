@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { DISCIPLINES } from '../content/projects'
 import { coverOf, imagesOf, type WorkImage, type WorkItem } from '../content/works'
@@ -103,15 +103,109 @@ export function WorksGallery({ works }: { works: WorkItem[] }) {
           </li>
         ))}
       </ul>
-      {open && <WorkViewer work={open} onClose={() => setOpen(null)} />}
+      {/* Keyed on the work, so opening another one always starts fresh at its first image. */}
+      {open && <WorkViewer key={open.id} work={open} onClose={() => setOpen(null)} />}
     </>
   )
 }
 
+/** How many thumbnails the viewer's strip shows at once: fewer on phones. */
+const WIDE = '(min-width: 640px)'
+function useStripSize() {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(WIDE)
+      m.addEventListener('change', cb)
+      return () => m.removeEventListener('change', cb)
+    },
+    () => (window.matchMedia(WIDE).matches ? 7 : 5),
+  )
+}
+
 /**
- * Full-screen viewer: the image centred at its own proportions, the title and (for a collection) a counter above it.
- * Close with the button, a click outside the image, or Escape; arrows (buttons, keys or a swipe) move through a
- * collection. The page underneath keeps its scroll position and filter, and focus returns to the piece that opened it.
+ * The open work's own images, as a quiet strip of thumbnails under the viewer, in viewing order. The image on view is
+ * lit and outlined in the division's colour; the rest stay dim until hovered. With more images than fit, it shows a
+ * window around the current one, and "+n" at either end moves the window without changing the image on view.
+ */
+function ImageStrip({ images, current, accent, title, onPick }: { images: WorkImage[]; current: number; accent: string; title: string; onPick: (i: number) => void }) {
+  const size = useStripSize()
+  const total = images.length
+  const fits = total <= size
+  // The window's first image. It follows the current image whenever that would fall outside it.
+  const [first, setFirst] = useState(() => Math.max(0, current - Math.floor(size / 2)))
+  const [seen, setSeen] = useState(current)
+  let from = Math.max(0, Math.min(first, total - size))
+  if (seen !== current) {
+    setSeen(current)
+    if (current < from) from = current
+    else if (current >= from + size) from = current - size + 1
+    setFirst(from)
+  }
+  if (fits) from = 0
+  const shown = fits ? images.map((im, i) => [im, i] as const) : images.slice(from, from + size).map((im, i) => [im, from + i] as const)
+  const before = fits ? 0 : from
+  const after = fits ? 0 : total - from - size
+
+  const tile = 'relative block h-10 w-[3.25rem] shrink-0 overflow-hidden rounded-[5px] sm:h-12 sm:w-16'
+  const more = (n: number, dir: -1 | 1) =>
+    n > 0 && (
+      <li className="shrink-0">
+        <button
+          type="button"
+          onClick={() => setFirst(dir < 0 ? Math.max(0, from - size) : Math.min(total - size, from + size))}
+          aria-label={`Show ${n} more ${n === 1 ? 'image' : 'images'}`}
+          className={`${tile} flex cursor-pointer items-center justify-center border border-white/15 bg-[#0b0b17] font-mono text-[11px] text-white/60 transition-colors hover:border-white/40 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white`}
+        >
+          +{n}
+        </button>
+      </li>
+    )
+
+  return (
+    <nav aria-label={`${title} images`} className="flex justify-center px-4 pb-5 sm:pb-7">
+      <ol className="m-0 flex list-none items-end gap-2 p-0 sm:gap-2.5">
+        {more(before, -1)}
+        {shown.map(([cover, i]) => {
+          const on = i === current
+          return (
+            <li key={`${cover.src ?? ''}-${i}`} className="lb-in shrink-0">
+              <button
+                type="button"
+                aria-current={on || undefined}
+                aria-label={`${on ? 'Now showing image' : 'Show image'} ${i + 1} of ${total}`}
+                onClick={() => !on && onPick(i)}
+                className={`group relative block rounded-[6px] transition-transform duration-500 ease-[cubic-bezier(0.2,0,0,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${on ? '-translate-y-1 cursor-default' : 'cursor-pointer hover:-translate-y-0.5'}`}
+              >
+                {/* The tile itself is solid; only the picture dims, so nothing behind the viewer shows through. */}
+                <span className={`${tile} border bg-[#11111d] transition-[border-color] duration-500 ${on ? '' : 'border-white/10'}`} style={{ borderColor: on ? accent : undefined }}>
+                  <span
+                    className={`absolute inset-0 transition-[opacity,filter] duration-500 ease-[cubic-bezier(0.2,0,0,1)] ${on ? 'opacity-100' : 'opacity-45 grayscale-[35%] group-hover:opacity-90 group-hover:grayscale-0 group-focus-visible:opacity-90'}`}
+                    style={{ background: cover.bg }}
+                  >
+                    {cover.src ? (
+                      <img src={cover.src} alt="" loading="lazy" decoding="async" draggable={false} className="size-full object-cover object-top" />
+                    ) : (
+                      <span className="absolute inset-[3px] flex items-center justify-center rounded-[3px] border border-dashed border-white/20 font-mono text-[9px] tracking-[0.14em] text-white/45 uppercase">Soon</span>
+                    )}
+                  </span>
+                </span>
+                {/* The current image's marker, under its thumbnail. */}
+                <span aria-hidden className={`absolute -bottom-2.5 left-1/2 size-1 -translate-x-1/2 rounded-full transition-opacity duration-500 ${on ? 'opacity-100' : 'opacity-0'}`} style={{ background: accent }} />
+              </button>
+            </li>
+          )
+        })}
+        {more(after, 1)}
+      </ol>
+    </nav>
+  )
+}
+
+/**
+ * Full-screen viewer for one work: the image centred at its own proportions, the title and a counter above it, and
+ * (for a collection) the work's own images as a strip of thumbnails beneath it. Close with the button, a click
+ * outside the image, or Escape; arrows (buttons, keys or a swipe) and the thumbnails move through the work's images.
+ * The page underneath keeps its scroll position and filter, and focus returns to the piece that opened it.
  */
 function WorkViewer({ work, onClose }: { work: WorkItem; onClose: () => void }) {
   const images = imagesOf(work)
@@ -129,6 +223,13 @@ function WorkViewer({ work, onClose }: { work: WorkItem; onClose: () => void }) 
     const prev = root.style.overflow
     root.style.overflow = 'hidden'
     closeBtn.current?.focus()
+    return () => {
+      root.style.overflow = prev
+      opener?.focus?.({ preventScroll: true })
+    }
+  }, [])
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
       else if (e.key === 'ArrowRight' && many) go(1)
@@ -137,11 +238,7 @@ function WorkViewer({ work, onClose }: { work: WorkItem; onClose: () => void }) 
       e.preventDefault()
     }
     window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      root.style.overflow = prev
-      opener?.focus?.({ preventScroll: true })
-    }
+    return () => window.removeEventListener('keydown', onKey)
   }, [go, many, onClose])
 
   // Load the neighbours ahead, so moving through a collection is instant.
@@ -175,11 +272,9 @@ function WorkViewer({ work, onClose }: { work: WorkItem; onClose: () => void }) 
         <p className="m-0 flex min-w-0 items-center gap-3" onClick={stop}>
           <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: accent }} />
           <span className="truncate text-[14px] font-medium sm:text-[15px]">{work.title}</span>
-          {many && (
-            <span className="shrink-0 font-mono text-[11px] text-white/55" aria-live="polite">
-              {at + 1} / {images.length}
-            </span>
-          )}
+          <span className="shrink-0 font-mono text-[11px] text-white/55" aria-live="polite">
+            {at + 1} / {images.length}
+          </span>
         </p>
         <button ref={closeBtn} type="button" onClick={onClose} aria-label="Close" className={round}>
           <svg viewBox="0 0 24 24" aria-hidden className="size-4 fill-none stroke-current stroke-2">
@@ -216,7 +311,7 @@ function WorkViewer({ work, onClose }: { work: WorkItem; onClose: () => void }) 
         )}
       </div>
       {many && (
-        <div className="flex justify-center gap-3 pb-5 sm:hidden">
+        <div className="flex justify-center gap-3 pb-3 sm:hidden">
           <button type="button" onClick={(e) => (stop(e), go(-1))} aria-label="Previous image" className={round}>
             <svg viewBox="0 0 24 24" aria-hidden className="size-4 fill-none stroke-current stroke-2">
               <path d="m15 5-7 7 7 7" strokeLinecap="round" strokeLinejoin="round" />
@@ -227,6 +322,12 @@ function WorkViewer({ work, onClose }: { work: WorkItem; onClose: () => void }) 
               <path d="m9 5 7 7-7 7" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
+        </div>
+      )}
+      {many && (
+        // Taps and swipes on the strip stay with it: they neither close the viewer nor turn a collection's page.
+        <div onClick={stop} onTouchStart={stop} onTouchEnd={stop}>
+          <ImageStrip images={images} current={at} accent={accent} title={work.title} onPick={setAt} />
         </div>
       )}
     </div>,

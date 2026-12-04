@@ -1,7 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { usePageMeta } from '../components/usePageMeta'
 import { Caption, Img, Marker, Phone, Reveal, SectionLabel, wrap } from '../components/CaseStudyKit'
+import { CaseFilm } from '../components/CaseFilm'
 import { RelatedProjects } from '../components/RelatedProjects'
+import { StartSimilar } from '../components/studio/StudioCaseStudy'
+import { ProjectGallery } from '../components/ProjectGallery'
+import { findProject } from '../content/projects'
+import { embedOf } from '../cms/media'
 import { Footer } from '../sections/Footer'
 import { Header } from '../sections/Header'
 import { Words } from '../components/Motion'
@@ -18,12 +23,15 @@ const h3 = 'text-[22px] leading-[1.2] font-semibold tracking-[-0.015em] text-sv-
 const eyebrow = 'font-mono text-[11px] leading-none tracking-[0.18em] uppercase'
 
 export function SavoraCaseStudy() {
+  // The film is the project's Film (the admin's Film field); without one, its section is left out.
+  const film = findProject('savora')?.video
   usePageMeta('Savora — Aurel Studio case study', 'Savora: a food-discovery and ordering app built around Meal Match. A product design case study by Aurel Studio.')
 
   return (
     <>
       <Header />
-      <main className="text-sv-brown">
+      {/* Drawn for light: the brand colours keep their light palette in dark mode too (see index.css). */}
+      <main data-theme="light" className="bg-page text-sv-brown">
         <Hero />
         <Overview />
         <Problem />
@@ -33,9 +41,13 @@ export function SavoraCaseStudy() {
         <Ordering />
         <HomeExperience />
         <DesignLanguage />
-        <InMotion />
-        <Outcome />
+        {film?.src && <InMotion film={film} />}
+        {/* Without a film, the outcome takes its section and figure numbers. */}
+        <Outcome n={film?.src ? '10' : '09'} fig={film?.src ? '07' : '06'} />
         <Closing />
+        {/* Gallery media added in the admin (Projects → Savora → Media Gallery); nothing shows until there is some. */}
+        <ProjectGallery items={findProject('savora')?.gallery} title="More from Savora." />
+        <StartSimilar cs={{ category: 'Product design' }} colors={{ deep: 'var(--color-sv-brown)', accent: 'var(--color-sv-orange)' }} />
         <RelatedProjects division="studio" currentSlug="savora" />
       </main>
       <Footer subject="Project enquiry (via the Savora case study)" />
@@ -795,14 +807,6 @@ const SWATCHES = [
   { name: 'Off-white', hex: '#F8F7F7', role: 'Checkout and payment', cls: 'bg-sv-cream text-sv-brown', grow: 'lg:flex-1' },
 ]
 
-const COMPONENTS = [
-  { name: 'comp-progress', widths: [600, 1200], w: 1200, h: 129, label: 'Progress indicator', alt: 'The three-step progress indicator, on step one.', cls: 'lg:col-span-7' },
-  { name: 'comp-buttons', widths: [600, 770], w: 770, h: 380, label: 'Primary and secondary buttons', alt: 'An orange Next button above a pale Prev button.', cls: 'lg:col-span-4 lg:col-start-9' },
-  { name: 'comp-payment', widths: [600, 1200], w: 1200, h: 932, label: 'Payment selection', alt: 'Wallet and Card payment options with Card selected, above card number, expiry and CVC fields.', cls: 'lg:col-span-4' },
-  { name: 'comp-confirm', widths: [600, 1110], w: 1110, h: 1070, label: 'Confirmation actions', alt: 'The Payment Successful dialog with Track order and Continue shopping buttons.', cls: 'lg:col-span-4' },
-  { name: 'home-categories', widths: [600, 1200], w: 1200, h: 316, label: 'Category cards', alt: 'Category cards for Quick Lunch, Study snacks and Healthy choices.', cls: 'lg:col-span-4 lg:self-end' },
-]
-
 function DesignLanguage() {
   return (
     <section aria-labelledby="sv-system">
@@ -834,104 +838,84 @@ function DesignLanguage() {
                 </Reveal>
               ))}
             </ul>
-            <p className="mt-4 text-[13px] leading-[1.5] text-sv-brown">
-              Values are sampled from the exported screens, so they are close readings of the designed colours rather than formal brand specifications.
-            </p>
           </div>
         </div>
       </div>
 
+      {/* The system, one part per row: what it is on the left, the part itself on the right, each crop on a card at one scale. */}
       <div className="bg-sv-cream">
-        <div className={`${wrap} grid gap-y-24 py-24 md:py-32 lg:grid-cols-12 lg:gap-x-8 lg:py-40`}>
-          <div className="lg:col-span-6">
-            <h3 className={`${eyebrow} text-sv-brown`}>B — Typography</h3>
-            <p className={`${body} mt-5 max-w-[30rem]`}>
-              One rounded, geometric sans carries the product. Questions are set heavy and conversational, so each step reads like someone talking to you; supporting lines step
-              back to a lighter, regular weight.
-            </p>
-            <figure className="mt-10">
-              <Reveal variant="clip">
-                <Img name="type-display" widths={[600, 1060]} width={1060} height={370} sizes="(min-width: 1024px) 600px, 100vw" alt="The heading “How are you feeling?” as set on the mood screen." className="block h-auto w-full" />
-              </Reveal>
-              <Reveal variant="clip" delay={150} className="mt-3 w-[78%]">
-                <Img name="type-body" widths={[600, 1060]} width={1060} height={110} sizes="(min-width: 1024px) 460px, 78vw" alt="The supporting line “Picked based on your mood and cravings” from the results screen." className="block h-auto w-full" />
-              </Reveal>
+        <ol className={`${wrap} grid gap-y-20 py-24 md:py-32 lg:gap-y-28 lg:py-40`}>
+          <SpecRow tag="B — Typography" title="Set like a conversation." text="One rounded, geometric sans carries the product. Questions are set heavy and conversational, so each step reads like someone talking to you; supporting lines step back to a lighter, regular weight.">
+            <figure className="m-0">
+              <div className="grid justify-items-start gap-5 rounded-[24px] bg-white p-6 sm:p-10 lg:p-14">
+                <Reveal variant="clip" className="w-full">
+                  <Img name="type-display" widths={[600, 1060]} width={1060} height={370} sizes="(min-width: 1024px) 640px, 90vw" alt="The heading “How are you feeling?” as set on the mood screen." className={tile} />
+                </Reveal>
+                <Reveal variant="clip" delay={150} className="w-[72%]">
+                  <Img name="type-body" widths={[600, 1060]} width={1060} height={110} sizes="(min-width: 1024px) 460px, 66vw" alt="The supporting line “Picked based on your mood and cravings” from the results screen." className={tile} />
+                </Reveal>
+              </div>
               <Caption fig="05" className="mt-4">
                 Display and body text, cropped from the mood and results screens.
               </Caption>
             </figure>
-          </div>
+          </SpecRow>
 
-          <div className="lg:col-span-5 lg:col-start-8">
-            <h3 className={`${eyebrow} text-sv-brown`}>C — Illustrations</h3>
-            <p className={`${body} mt-5 max-w-[30rem]`}>
-              Moods, moments and cravings are drawn as characters: a chilli that’s visibly too hot, a dozing face, a starry night. They make each option quick to read and give the
-              guided flow its warmth. Selected cards switch to a solid orange band.
-            </p>
-            <figure className="relative mt-10 pb-[14%]">
+          <SpecRow tag="C — Illustrations" title="A character for every craving." text="Moods, moments and cravings are drawn as characters: a chilli that’s visibly too hot, a dozing face, a starry night. They make each option quick to read and give the guided flow its warmth. Selected cards switch to a solid orange band.">
+            <figure className="relative m-0 rounded-[24px] bg-[#D9EEEE] p-6 pb-[34%] sm:p-10 sm:pb-[30%] lg:p-14 lg:pb-[26%]">
               <Reveal variant="clip">
-                <Img name="illus-craving" widths={[600, 1200]} width={1200} height={853} sizes="(min-width: 1024px) 500px, 100vw" alt="The six craving characters: Spicy, Sweet, Strong, Crunchy, Light and Fast." className="block h-auto w-full" />
+                <Img name="illus-craving" widths={[600, 1200]} width={1200} height={853} sizes="(min-width: 1024px) 640px, 90vw" alt="The six craving characters: Spicy, Sweet, Strong, Crunchy, Light and Fast." className="mx-auto block h-auto w-full max-w-[560px]" />
               </Reveal>
-              <Reveal variant="pop" delay={300} className="absolute bottom-0 left-[6%] w-[30%] -rotate-6">
+              <Reveal variant="pop" delay={300} className="absolute bottom-[5%] left-[22%] w-[20%] -rotate-6">
                 <Img name="sel-spicy" widths={[300, 363]} width={363} height={384} sizes="160px" alt="The Spicy card, selected." className="block h-auto w-full rounded-[10px] shadow-[0_20px_36px_-16px_rgba(47,13,6,0.5)]" />
               </Reveal>
-              <Reveal variant="pop" delay={420} className="absolute right-[4%] bottom-[2%] w-[30%] rotate-[5deg]">
+              <Reveal variant="pop" delay={420} className="absolute right-[22%] bottom-[6%] w-[20%] rotate-[5deg]">
                 <Img name="sel-lazy" widths={[300, 363]} width={363} height={384} sizes="160px" alt="The Lazy card, selected." className="block h-auto w-full rounded-[10px] shadow-[0_20px_36px_-16px_rgba(47,13,6,0.5)]" />
               </Reveal>
               <figcaption className="sr-only">The craving characters, with two cards shown in their selected state.</figcaption>
             </figure>
-          </div>
+          </SpecRow>
 
-          <div className="lg:col-span-12">
-            <div className="grid gap-6 lg:grid-cols-12 lg:gap-x-8">
-              <h3 className={`${eyebrow} text-sv-brown lg:col-span-3`}>D — Components</h3>
-              <p className={`${body} max-w-[40rem] lg:col-span-7 lg:col-start-5`}>
-                A small set of parts does most of the work: soft white option cards, a single orange primary button with a quiet secondary beneath it, outlined selection states, and
-                photo-led cards with ratings and a favourite heart.
-              </p>
-            </div>
-            <div className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-12 lg:items-start">
-              {COMPONENTS.map((c, i) => (
-                <Reveal as="figure" key={c.name} delay={(i % 3) * 100} className={`${c.cls} ${i === 0 ? 'sm:col-span-2' : ''}`}>
-                  <Img name={c.name} widths={c.widths} width={c.w} height={c.h} sizes="(min-width: 1024px) 560px, 100vw" alt={c.alt} className="block h-auto w-full ring-1 ring-sv-brown/10" />
-                  <figcaption className={`${eyebrow} mt-3 text-[10px] text-sv-brown/70`}>{c.label}</figcaption>
-                </Reveal>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid gap-10 lg:col-span-12 lg:grid-cols-12 lg:gap-x-8">
-            <div className="lg:col-span-4">
-              <h3 className={`${eyebrow} text-sv-brown`}>E — Photography</h3>
-              <p className={`${body} mt-5`}>
-                Photography does the appetite work. Dishes are shot close and warm, cropped so the food fills the frame, and the largest images sit where a choice is being made: the
-                match card, the comfort picks, the quick meals.
-              </p>
-            </div>
-            <div className="grid grid-cols-[5fr_7fr] items-end gap-4 sm:gap-6 lg:col-span-8">
+          <SpecRow tag="D — Photography" title="The food fills the frame." text="Photography does the appetite work. Dishes are shot close and warm, cropped so the food fills the frame, and the largest images sit where a choice is being made: the match card, the comfort picks, the quick meals.">
+            <div className="grid grid-cols-2 gap-4 sm:gap-5">
               <Reveal variant="clip">
-                <Img name="photo-burger" widths={[380, 600]} width={600} height={760} alt="Close-up of a spicy chicken burger, the photograph used on the first Meal Match card." sizes="(min-width: 1024px) 320px, 40vw" className="block h-auto w-full" />
+                <Img name="photo-burger" widths={[380, 600]} width={600} height={760} alt="Close-up of a spicy chicken burger, the photograph used on the first Meal Match card." sizes="(min-width: 1024px) 320px, 45vw" className="block aspect-[3/4] h-auto w-full rounded-[20px] object-cover" />
               </Reveal>
-              <Reveal variant="clip" delay={150} className="pb-[8%]">
-                <Img name="match-5" widths={[364, 728]} width={728} height={976} alt="The Hot Wings Combo Meal Match card: glazed wings filling the frame, with an 85% match badge." sizes="(min-width: 1024px) 420px, 55vw" className="ml-auto block h-auto w-[78%] rounded-[14px]" />
+              <Reveal variant="clip" delay={150}>
+                <Img name="match-5" widths={[364, 728]} width={728} height={976} alt="The Hot Wings Combo Meal Match card: glazed wings filling the frame, with an 85% match badge." sizes="(min-width: 1024px) 320px, 45vw" className="block aspect-[3/4] h-auto w-full rounded-[20px] object-cover" />
               </Reveal>
             </div>
-          </div>
-        </div>
+          </SpecRow>
+        </ol>
       </div>
     </section>
   )
 }
 
+/** A crop of the interface, shown as a tile: rounded, lifted a little off its card. */
+const tile = 'block h-auto w-full rounded-[12px] shadow-[0_1px_2px_rgba(47,13,6,0.08),0_12px_28px_-14px_rgba(47,13,6,0.28)]'
+
+/** One part of the design system: its letter, a short title and text on the left, the part itself on the right. */
+function SpecRow({ tag, title, text, children }: { tag: string; title: string; text: string; children: ReactNode }) {
+  return (
+    <li className="grid gap-8 border-t border-sv-brown/15 pt-8 lg:grid-cols-12 lg:gap-x-8 lg:pt-10">
+      <div className="lg:col-span-4">
+        <h3 className={`${eyebrow} text-sv-brown`}>{tag}</h3>
+        <p className="mt-6 max-w-[14ch] text-[28px] leading-[1.05] font-semibold tracking-[-0.03em] text-sv-brown md:text-[34px]">{title}</p>
+        <p className={`${body} mt-5 max-w-[26rem]`}>{text}</p>
+      </div>
+      <div className="lg:col-span-8">{children}</div>
+    </li>
+  )
+}
+
 /* 10 — In motion ----------------------------------------------------------------------------- */
 
-function InMotion() {
-  const video = useRef<HTMLVideoElement>(null)
-  const [started, setStarted] = useState(false)
-  const start = () => {
-    setStarted(true)
-    void video.current?.play()
-  }
+/** The film Savora was designed with; its caption and running time describe that file only. */
+const ORIGINAL_FILM = '/assets/savora/savora-film-720.mp4'
+
+function InMotion({ film }: { film: { src: string; poster?: string } }) {
+  const original = film.src === ORIGINAL_FILM
   return (
     <section aria-labelledby="sv-motion" className="bg-sv-brown text-white" data-asset="SAVORA_PROTOTYPE_VIDEO">
       <div className={`${wrap} py-24 md:py-32 lg:py-40`}>
@@ -955,39 +939,38 @@ function InMotion() {
 
         <Reveal as="figure" delay={100} className="mt-14 lg:mt-20">
           <div className="relative aspect-video overflow-hidden bg-black">
-            <video
-              ref={video}
-              className="absolute inset-0 size-full"
-              poster="/assets/savora/poster.jpg"
-              preload="none"
-              playsInline
-              controls={started}
-              onPlay={() => setStarted(true)}
-              aria-label="Savora film, 53 seconds, with voice-over"
-            >
-              <source src="/assets/savora/savora-film-720.mp4" type="video/mp4" />
-            </video>
-            {!started && (
-              <button
-                type="button"
-                onClick={start}
-                className="group absolute inset-0 flex cursor-pointer items-end justify-start bg-gradient-to-t from-black/55 via-transparent to-transparent p-5 focus-visible:outline-none sm:p-8"
-              >
-                <span className="flex items-center gap-4 rounded-full bg-white py-2 pr-6 pl-2 text-sv-brown transition-transform duration-200 group-hover:-translate-y-0.5 group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-white">
-                  <span aria-hidden className="grid size-11 place-items-center rounded-full bg-sv-orange">
-                    <svg viewBox="0 0 24 24" className="ml-0.5 size-4 fill-white">
-                      <path d="M7 4.5v15l13-7.5z" />
-                    </svg>
-                  </span>
-                  <span className="text-[15px] font-semibold">Play the film</span>
-                  <span className="font-mono text-[12px] text-sv-brown/60">0:53</span>
-                </span>
-              </button>
+            {embedOf(film.src) ? (
+              <iframe
+                src={embedOf(film.src)!.embed}
+                title="The Savora film"
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+                className="absolute inset-0 size-full border-0"
+              />
+            ) : /\.gif(\?|#|$)/i.test(film.src) ? (
+              <img src={film.src} alt="The Savora film" loading="lazy" className="absolute inset-0 size-full object-contain" />
+            ) : (
+              <CaseFilm
+                key={film.src}
+                src={film.src}
+                poster={film.poster}
+                label={original ? 'Savora film, 53 seconds, with voice-over' : 'The Savora film'}
+                duration={original ? '0:53' : undefined}
+                pill={{ circle: 'bg-sv-orange', text: 'text-sv-brown' }}
+              />
             )}
           </div>
           <Caption fig="06" light className="mt-5">
-            The Savora film, with voice-over. It is built from the exported Figma screens and follows the prototype’s flow: Meal Match, mood, time and craving, the match, then
-            checkout through to confirmation.
+            {original ? (
+              <>
+                The Savora film, with voice-over. It follows the app’s flow: Meal Match, mood, time and craving, the match, then checkout through to
+                confirmation.
+              </>
+            ) : (
+              <>The Savora film.</>
+            )}
           </Caption>
         </Reveal>
       </div>
@@ -1011,14 +994,14 @@ const QUESTIONS = [
   'Does the interface hold up across different screen sizes?',
 ]
 
-function Outcome() {
+function Outcome({ n, fig }: { n: string; fig: string }) {
   return (
     <section aria-labelledby="sv-outcome" className="bg-surface">
       <div className={`${wrap} py-24 md:py-32 lg:py-40`}>
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-x-8">
           <div className="lg:col-span-8">
             <Reveal>
-              <SectionLabel n="10">Outcome and reflection</SectionLabel>
+              <SectionLabel n={n}>Outcome and reflection</SectionLabel>
             </Reveal>
             <Reveal className="mt-10 md:mt-14">
               <h2 id="sv-outcome" className={`${h2} max-w-[15ch]`}>
@@ -1047,7 +1030,7 @@ function Outcome() {
           <Reveal delay={300} className="absolute right-0 -bottom-[10%] w-[30%] rotate-[4deg] sm:w-[22%] lg:right-[4%] lg:w-[19%]">
             <Img name="match-1" widths={[364, 728]} width={728} height={976} alt="The Spicy Chicken Burger Meal Match card, 90% match." sizes="(min-width: 1024px) 260px, 30vw" className="block h-auto w-full rounded-[14px] shadow-[0_40px_60px_-30px_rgba(47,13,6,0.55)]" />
           </Reveal>
-          <Caption fig="07" className="mt-6 max-w-[70%] lg:max-w-none">
+          <Caption fig={fig} className="mt-6 max-w-[70%] lg:max-w-none">
             Savora’s brand artwork, with the first Meal Match card.
           </Caption>
         </figure>

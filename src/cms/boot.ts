@@ -1,5 +1,5 @@
 import { emptyDoc, type CmsDoc } from './doc'
-import { applyData } from './registry'
+import { applyData, migrateDoc } from './registry'
 import { SITE } from '../content/site'
 import { setTexts } from './text'
 
@@ -49,6 +49,7 @@ export async function bootContent() {
   }
   if (!doc) doc = await fetchJson('/cms/published.json')
   if (!doc) return
+  doc = migrateDoc(doc)
   current = doc
   setTexts(doc.text)
   applyData(doc, true)

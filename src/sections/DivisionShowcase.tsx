@@ -1,9 +1,12 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { AurelMark } from '../components/AurelMark'
 import { AurelQuote } from '../components/AurelQuote'
 import { Reveal } from '../components/CaseStudyKit'
 import { usePages } from './usePages'
-import { STUDIO_CASES, caseFact, caseSummary } from '../content/studio'
+import { caseCategories, caseFact, caseSummary } from '../content/studio'
+import { ALL_FILTER, PORTFOLIO_FILTERS, type PortfolioFilter } from '../content/filters'
+import { caseStudiesFor, type PortfolioProject } from '../content/portfolio'
+import { stageLabel } from '../content/projects'
 import { picSrc, type StudioCase } from '../content/studio/types'
 
 
@@ -49,8 +52,6 @@ type Division = {
   panel: string
   /** Profile addresses for the social icons. Leave a value out until the profile exists: the icon stays, but goes nowhere. */
   social: { instagram?: string; x?: string }
-  /** Filter options after "All". */
-  filters: string[]
   cases: Case[]
 }
 
@@ -62,17 +63,44 @@ function studioCase(c: StudioCase, n: number): Case {
   const fact = (k: string) => caseFact(c, k)
   const width = c.card.widths?.find((w) => w >= 900) ?? c.card.widths?.[c.card.widths.length - 1]
   const tall = c.card.h > c.card.w * 1.3
-  const website = c.category.startsWith('Website')
   return {
-    label: `Project ${String(n).padStart(2, '0')} — ${c.category.replace(/\b\w/g, (l) => l.toUpperCase())}`,
+    label: `Project ${String(n).padStart(2, '0')} — ${[c.category.replace(/\b\w/g, (l) => l.toUpperCase()), stageLabel(c.stage)].filter(Boolean).join(' · ')}`,
     title: c.name,
     description: caseSummary(c),
     tags: [...new Set([...(fact('Discipline') ?? c.category).split(/,\s*/), ...(fact('Platform') ? [fact('Platform')!] : [])])],
-    filters: [website ? 'Website' : 'Product'],
+    filters: caseCategories(c),
     image: picSrc(c.slug, c.card, width),
     contain: tall ? { bg: c.theme.tint } : undefined,
     href: `/studio/${c.slug}`,
   }
+}
+
+/** A showcase card for a project without its own written card: its name, summary, kind of work and cover. */
+function projectCase(x: PortfolioProject, n: number): Case {
+  const p = x.project
+  return {
+    label: `Project ${String(n).padStart(2, '0')} — ${[p.type.split(' · ')[0], stageLabel(p.stage)].filter(Boolean).join(' · ')}`,
+    title: p.title,
+    description: p.summary ?? '',
+    tags: x.services.slice(0, 3),
+    filters: p.categories,
+    image: p.image.src || undefined,
+    contain: p.image.fit === 'contain' ? { bg: p.image.bg ?? '#ffffff' } : undefined,
+    href: p.href,
+  }
+}
+
+/**
+ * The division's showcase cards: its published case studies in display order (content/portfolio.ts). Projects with a
+ * card written below keep it (renumbered in place); the rest are built from their own data. Every card's filters are
+ * its project's own (`categories`, set in the admin).
+ */
+function showcase(division: 'studio' | 'engineering', written: Array<Omit<Case, 'filters'>>): Case[] {
+  return caseStudiesFor(division).map((x, i) => {
+    const own = written.find((c) => c.href === x.href)
+    if (own) return { ...own, filters: x.project.categories, label: own.label.replace(/^Project \d+/, `Project ${String(i + 1).padStart(2, '0')}`) }
+    return x.study ? studioCase(x.study, i + 1) : projectCase(x, i + 1)
+  })
 }
 
 /**
@@ -86,22 +114,18 @@ export const DIVISIONS = {
     card: '#181419', // 0.92 × #080808 + 0.08 × #CFA3DA
     panel: '#110e12',
     social: {},
-    // Development: work that was built, not only designed. Tag a case with it alongside Website or Product.
-    filters: ['Website', 'Product', 'Development'],
-    cases: [
+    cases: showcase('studio', [
       {
         label: 'Project 01 — Product Design',
         title: 'Savora',
         description:
           'A food-discovery and ordering app built around Meal Match: a short, guided flow that suggests a meal from your mood, the time of day and what you are craving.',
         tags: ['Product UI/UX', 'Mobile app', 'Prototype'],
-        filters: ['Product'],
         image: '/assets/savora/brand-hero-900.webp',
         href: '/studio/savora',
       },
-      // Then every Aurel Studio case study, in portfolio order (content/studio).
-      ...STUDIO_CASES.map((c, i) => studioCase(c, i + 2)),
-    ],
+      // Every other Aurel Studio case study is built from its own data (content/studio).
+    ]),
   },
   engineering: {
     name: 'Aurel Engineering',
@@ -109,15 +133,13 @@ export const DIVISIONS = {
     card: '#081609', // 0.92 × #080808 + 0.08 × #06B211
     panel: '#060e07',
     social: {},
-    filters: ['Electrical', 'Mechanical'],
-    cases: [
+    cases: showcase('engineering', [
       {
         label: 'Project 01 — Electrical Design',
         title: 'Residential Electrical Layout',
         description:
           'An electrical floor plan for a home: lighting, socket and AC circuits run from a single distribution board, documented with a full symbol legend.',
         tags: ['Electrical design', 'Building layout', 'Drawings'],
-        filters: ['Electrical'],
         image: '/assets/works/electrical-plan-1774.webp',
         href: '/works/residential-electrical-layout',
       },
@@ -127,7 +149,6 @@ export const DIVISIONS = {
         description:
           'Electrical and mechanical services design for a two-storey student residence: lighting, power, solar backup, water, fire fighting and drainage, drawn as one twelve-sheet set.',
         tags: ['Electrical services', 'Mechanical services', 'Drawings'],
-        filters: ['Electrical', 'Mechanical'],
         image: '/assets/engineering/student-residence/e-02-1600.webp',
         href: '/works/student-residential-facility',
       },
@@ -137,7 +158,6 @@ export const DIVISIONS = {
         description:
           'Electrical and mechanical services design for four two-storey duplexes: lighting, power, air conditioning, inverter backup, water and drainage, drawn as one sixteen-sheet set.',
         tags: ['Electrical services', 'Mechanical services', 'Drawings'],
-        filters: ['Electrical', 'Mechanical'],
         image: '/assets/engineering/residential-development/e-03-1600.webp',
         href: '/works/residential-development-services',
       },
@@ -147,11 +167,10 @@ export const DIVISIONS = {
         description:
           'Electrical and mechanical services design for a duplex and a 2-bedroom building on one site: lighting on inverter boards, air conditioning and heavy loads on the mains, solar fence lighting, water and drainage.',
         tags: ['Electrical services', 'Mechanical services', 'Drawings'],
-        filters: ['Electrical', 'Mechanical'],
         image: '/assets/engineering/residential-building/e2-03-1600.webp',
         href: '/works/residential-building-services',
       },
-    ],
+    ]),
   },
 } satisfies Record<string, Division>
 
@@ -317,7 +336,13 @@ export function CaseCard({ c, flip, card, panel, media, motion = false }: { c: C
   )
 }
 
-/** The showcase's white pill filter (a tab list). `counts`, when given, shows each option's number of projects. */
+/**
+ * The showcase's white pill filter (a tab list). `counts`, when given, shows each option's number of projects (by id).
+ *
+ * The options stay on one row. When they don't fit, the row scrolls sideways inside the pill (touch, trackpad, or a
+ * mouse wheel turned into sideways scrolling while there is further to go), the cut-off edge fades to show there is
+ * more, and the chosen option is scrolled into view. When they fit, it is exactly the plain pill.
+ */
 export function ShowcaseFilter({
   label,
   options,
@@ -327,33 +352,87 @@ export function ShowcaseFilter({
   counts,
 }: {
   label: string
-  options: string[]
+  options: PortfolioFilter[]
   value: string
   controls: string
-  onChange: (v: string) => void
+  onChange: (id: string) => void
   counts?: Record<string, number>
 }) {
+  const rowRef = useRef<HTMLDivElement>(null)
+  const [edges, setEdges] = useState({ start: false, end: false })
+
+  useEffect(() => {
+    const row = rowRef.current
+    if (!row) return
+    const measure = () => {
+      const max = row.scrollWidth - row.clientWidth
+      const start = max > 1 && row.scrollLeft > 1
+      const end = max > 1 && row.scrollLeft < max - 1
+      setEdges((e) => (e.start === start && e.end === end ? e : { start, end }))
+    }
+    // A vertical wheel scrolls the row sideways, but only while it can still move that way: then the page scrolls.
+    const wheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return
+      const max = row.scrollWidth - row.clientWidth
+      if (max <= 1) return
+      if ((e.deltaY < 0 && row.scrollLeft <= 0) || (e.deltaY > 0 && row.scrollLeft >= max - 1)) return
+      e.preventDefault()
+      row.scrollLeft += e.deltaY
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(row)
+    row.addEventListener('scroll', measure, { passive: true })
+    row.addEventListener('wheel', wheel, { passive: false })
+    return () => {
+      ro.disconnect()
+      row.removeEventListener('scroll', measure)
+      row.removeEventListener('wheel', wheel)
+    }
+  }, [options.length])
+
+  // Keep the chosen option in view (sideways only, so the page itself never jumps).
+  useEffect(() => {
+    const row = rowRef.current
+    const el = row?.querySelector<HTMLElement>('[aria-selected="true"]')
+    if (!row || !el || row.scrollWidth <= row.clientWidth + 1) return
+    const pad = 32
+    const left = el.offsetLeft - row.offsetLeft
+    const right = left + el.offsetWidth
+    if (left - pad < row.scrollLeft) row.scrollTo({ left: Math.max(0, left - pad), behavior: 'smooth' })
+    else if (right + pad > row.scrollLeft + row.clientWidth) row.scrollTo({ left: right + pad - row.clientWidth, behavior: 'smooth' })
+  }, [value])
+
+  const fade = edges.start || edges.end ? `linear-gradient(to right, ${edges.start ? 'transparent, #000 40px' : '#000'}, ${edges.end ? '#000 calc(100% - 40px), transparent' : '#000'})` : undefined
   return (
-    <div role="tablist" aria-label={label} className="no-scrollbar flex max-w-full items-center gap-0.5 sm:gap-1 overflow-x-auto rounded-full bg-card p-1.5">
-      {options.map((f) => {
-        const selected = f === value
-        return (
-          <button
-            key={f}
-            role="tab"
-            type="button"
-            aria-selected={selected}
-            aria-controls={controls}
-            onClick={() => onChange(f)}
-            className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-3.5 text-[15px] leading-none whitespace-nowrap transition-colors sm:px-7 sm:text-[16px] ${
-              selected ? 'bg-tint-2 font-semibold text-text-main' : 'font-medium text-text-sub-1 hover:text-text-main'
-            }`}
-          >
-            {f}
-            {counts?.[f] !== undefined && <span className="font-mono text-[11px] font-normal text-text-sub-2">{counts[f]}</span>}
-          </button>
-        )
-      })}
+    <div className="flex max-w-full rounded-full bg-card p-1.5">
+      <div
+        ref={rowRef}
+        role="tablist"
+        aria-label={label}
+        className="no-scrollbar flex min-w-0 items-center gap-0.5 overflow-x-auto overscroll-x-contain rounded-full sm:gap-1"
+        style={{ maskImage: fade, WebkitMaskImage: fade }}
+      >
+        {options.map((f) => {
+          const selected = f.id === value
+          return (
+            <button
+              key={f.id}
+              role="tab"
+              type="button"
+              aria-selected={selected}
+              aria-controls={controls}
+              onClick={() => onChange(f.id)}
+              className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-3.5 text-[15px] leading-none whitespace-nowrap transition-colors sm:px-7 sm:text-[16px] ${
+                selected ? 'bg-tint-2 font-semibold text-text-main' : 'font-medium text-text-sub-1 hover:text-text-main'
+              }`}
+            >
+              {f.label}
+              {counts?.[f.id] !== undefined && <span className="font-mono text-[11px] font-normal text-text-sub-2">{counts[f.id]}</span>}
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -403,8 +482,8 @@ export function ShowcasePagination({ page, pages, onPage }: { page: number; page
 export function DivisionShowcase({ division }: { division: DivisionKey }) {
   const d: Division = DIVISIONS[division]
   const [filter, setFilter] = useState('All')
-  const options = ['All', ...d.filters]
-  const matches = d.cases.filter((c) => filter === 'All' || c.filters.includes(filter))
+  const options = [ALL_FILTER, ...PORTFOLIO_FILTERS[division]]
+  const matches = d.cases.filter((c) => filter === ALL_FILTER.id || c.filters.includes(filter))
   const { page, setPage, pages, shown, goTo, panelRef } = usePages(matches)
   const panelId = `${division}-panel`
 
@@ -429,7 +508,7 @@ export function DivisionShowcase({ division }: { division: DivisionKey }) {
             ))}
             {shown.length === 0 && (
               <p className="rounded-[24px] border border-white/[0.08] px-6 py-14 text-center text-[16px] text-white/70" style={{ backgroundColor: d.card }}>
-                No {filter.toLowerCase()} projects are published yet.
+                No {(options.find((o) => o.id === filter)?.label ?? filter).toLowerCase()} projects are published yet.
               </p>
             )}
           </div>

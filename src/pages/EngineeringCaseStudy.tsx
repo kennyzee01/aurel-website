@@ -1,14 +1,18 @@
 import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { BoardBreakdown } from '../components/BoardBreakdown'
+import { CaseFilm } from '../components/CaseFilm'
+import { ProjectPresentation } from '../components/ProjectPresentation'
 import { Reveal } from '../components/CaseStudyKit'
 import { CompareSlider } from '../components/CompareSlider'
 import { CircuitExplorer } from '../components/EngineeringDrawings'
 import { EngineeringPlanArt } from '../components/EngineeringPlanArt'
 import { RelatedProjects } from '../components/RelatedProjects'
+import { ProjectGallery } from '../components/ProjectGallery'
 import { useLightbox, type LightboxItem } from '../components/Lightbox'
 import { DisciplineTag, Label, PageShell, text, useInView, wrap } from '../components/PageKit'
 import { DISCIPLINES, type Artefact, type EngineeringStudy, type Project } from '../content/projects'
 import { Words } from '../components/Motion'
+import { embedOf } from '../cms/media'
 
 /*
   The engineering case study (/works/:slug for projects with an `engineering` block in content/projects.ts).
@@ -163,6 +167,12 @@ export function EngineeringCaseStudy({ project: p }: { project: Project & { engi
   const e = p.engineering
   const d = DISCIPLINES.engineering
 
+  const film = e.film?.src
+    ? { src: e.film.src, poster: e.film.poster, caption: e.film.caption }
+    : p.video?.src
+      ? { src: p.video.src, poster: p.video.poster, caption: `The ${p.title} film.` }
+      : undefined
+
   // The redrawn presentation sheet is shown only for the plan it was drawn from.
   const presentation = e.systems && p.slug === 'residential-electrical-layout'
 
@@ -286,6 +296,14 @@ export function EngineeringCaseStudy({ project: p }: { project: Project & { engi
           </div>
         )}
       </section>
+
+      {p.presentation?.src && (
+        <section aria-label="Project presentation" className="bg-page">
+          <Reveal className={`${wrap} pb-20 md:pb-28`}>
+            <ProjectPresentation p={p.presentation} name={p.title} />
+          </Reveal>
+        </section>
+      )}
 
       {/* Overview: the project, its scope and aims. */}
       {(p.study?.overview || e.scope || e.objectives) && (
@@ -588,9 +606,9 @@ export function EngineeringCaseStudy({ project: p }: { project: Project & { engi
         </Part>
       )}
 
-      {/* The project film. VIDEO_PENDING: until `film.src` is set, a marked frame holds its place. */}
-      {e.film && (
-        <section aria-labelledby="film-title" className="bg-[#081609] text-white" data-asset="PROJECT_FILM" data-video={e.film.src ? 'ready' : 'VIDEO_PENDING'}>
+      {/* The project film: the study's own, else the project's Film (the admin's Film field). Without either, no section. */}
+      {film && (
+        <section aria-labelledby="film-title" className="bg-[#081609] text-white" data-asset="PROJECT_FILM">
           <div className={`${wrap} py-20 md:py-28`}>
             <h2 id="film-title" className="m-0">
               <Label n={n2(next())} light>
@@ -599,23 +617,23 @@ export function EngineeringCaseStudy({ project: p }: { project: Project & { engi
             </h2>
             <Reveal as="figure" className="m-0 mt-10">
               <div className="relative aspect-video overflow-hidden rounded-[14px] border border-white/10 bg-black md:rounded-[18px]">
-                {e.film.src ? (
-                  <video src={e.film.src} poster={e.film.poster} controls playsInline preload="metadata" aria-label={e.film.caption} className="absolute inset-0 size-full object-contain" />
+                {embedOf(film.src) ? (
+                  <iframe
+                    src={embedOf(film.src)!.embed}
+                    title={film.caption}
+                    loading="lazy"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                    allowFullScreen
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    className="absolute inset-0 size-full border-0"
+                  />
+                ) : /\.gif(\?|#|$)/i.test(film.src) ? (
+                  <img src={film.src} alt={film.caption} loading="lazy" className="absolute inset-0 size-full object-contain" />
                 ) : (
-                  <div className="absolute inset-0 grid place-items-center">
-                    {lead && <img src={lead.src} alt="" aria-hidden loading="lazy" className="absolute inset-0 size-full bg-white object-contain opacity-15" />}
-                    <div className="relative flex flex-col items-center gap-4 text-center">
-                      <span aria-hidden className="grid size-14 place-items-center rounded-full border border-white/40">
-                        <svg viewBox="0 0 24 24" className="ml-0.5 size-5 fill-white/80">
-                          <path d="M7 4.5v15l13-7.5z" />
-                        </svg>
-                      </span>
-                      <span className="font-mono text-[11px] tracking-[0.2em] text-white/70 uppercase">Film coming soon</span>
-                    </div>
-                  </div>
+                  <CaseFilm key={film.src} src={film.src} poster={film.poster} label={film.caption} pill={{ circle: 'bg-[#06B211]', text: 'text-[#081609]' }} />
                 )}
               </div>
-              <figcaption className="mt-4 text-[14px] leading-[1.55] text-white/70">{e.film.caption}</figcaption>
+              <figcaption className="mt-4 text-[14px] leading-[1.55] text-white/70">{film.caption}</figcaption>
             </Reveal>
           </div>
         </section>
@@ -667,6 +685,9 @@ export function EngineeringCaseStudy({ project: p }: { project: Project & { engi
           </div>
         )}
       </Part>
+
+      {/* Gallery media added in the admin; left out when there is none. */}
+      <ProjectGallery items={p.gallery} title="More from the project." />
 
       {/* I — More from Aurel Engineering: published projects first, then the temporary placeholders. */}
       <RelatedProjects division="engineering" currentSlug={p.slug} />

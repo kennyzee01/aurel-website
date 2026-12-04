@@ -1,4 +1,4 @@
-import { handleEnquiry } from '../server/enquiry'
+import { handleEnquiry } from '../server/enquiry.js'
 
 /*
   Project enquiries on Vercel (/api/enquiry). Set RESEND_API_KEY + ENQUIRY_TO (and ENQUIRY_FROM), and/or

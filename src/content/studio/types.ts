@@ -9,6 +9,9 @@
   Images live in public/assets/studio/<slug>/<name>-<width>.webp (see `Pic`).
 */
 
+import type { FilmMedia, GalleryItem } from '../media'
+import type { Category, ProjectStage } from '../projects'
+
 /**
  * An image exported at one or more widths: /assets/studio/<slug>/<name>-<w>.webp. `w`/`h` are the largest export.
  * `src`, when set (from the admin: a library file or a link), is used instead of the exported widths. A Pic with
@@ -38,6 +41,13 @@ export type Theme = {
   soft: string
   /** A second pale tint. */
   tint: string
+  /** The accent as text on dark grounds, when the accent itself is too dark there (e.g. a burgundy). */
+  onDark?: string
+  /**
+   * The case study's display typeface for headings (a Google Fonts family): the product's own where its design system
+   * names one. `weight` for the headings, `tracking` for their letter-spacing (serifs want less tightening).
+   */
+  display?: { family: string; weight?: number; tracking?: string; italic?: boolean }
 }
 
 export type Note = { title: string; text: string }
@@ -162,7 +172,42 @@ export type Section =
       video?: { src: string; poster: string; label: string; duration?: string }
       /** Stable id for the pending asset, e.g. GROUBY_PROTOTYPE_VIDEO. */
       asset: string
+      /** Play the project's Film (`video`, set in the admin's Film field) here while `video` above is empty. */
+      useFilm?: boolean
       still?: Pic
+    }
+  | {
+      /**
+       * A free section added in the admin's case-study builder: a heading, text and any images, GIFs or videos. Every
+       * part is optional; a story with none of them is not shown.
+       */
+      kind: 'story'
+      label: string
+      title: string
+      body?: string
+      media?: GalleryItem[]
+      tone?: 'soft' | 'white' | 'tint'
+    }
+  | {
+      /**
+       * A visual moment between the explanations, with as little text as possible (a label and a short title, both
+       * optional): `bleed` one picture edge to edge, `stage` one picture on a coloured stage, `pair` two side by side,
+       * `trio` three in a row (phone screens), `cluster` three phones overlapping, rising out of the section's lower
+       * edge, `laptop` a desktop capture in a laptop with an optional second (phone) screen beside it. Pictures are the case study's own (by name) or any image, GIF or video
+       * added in the admin (by address).
+       */
+      kind: 'showcase'
+      /** `feature`: one photograph beside a label, title and short text (`flip` puts the photograph on the right). */
+      layout: 'bleed' | 'stage' | 'pair' | 'trio' | 'cluster' | 'laptop' | 'feature'
+      flip?: boolean
+      /** Where a cropped photograph keeps its subject: `top`, `bottom` (default the centre). */
+      focus?: 'top' | 'bottom'
+      tone?: 'white' | 'soft' | 'tint' | 'deep' | 'accent'
+      label?: string
+      title?: string
+      body?: string
+      caption?: string
+      shots: Array<Pic | GalleryItem>
     }
   | {
       kind: 'outcome'
@@ -193,12 +238,50 @@ export type StudioCase = {
     /** Main device render, and an optional second one set behind it. */
     main: Pic
     second?: Pic
+    /**
+     * How the page opens. `split` (the default): the words beside the device on an accent panel. `stage`: an oversized
+     * title over the device on the project's deep colour. `cinema`: `backdrop` full-bleed, the title over it.
+     */
+    /** `photo`: the split opening with `backdrop` (a photograph of the product in use) filling the right column. */
+    layout?: 'split' | 'stage' | 'cinema' | 'scene' | 'photo'
+    /** The full-bleed picture of a `cinema` or `scene` opening: a product moment or photograph. */
+    backdrop?: Pic
+    /** The `scene` opening's phones: two or three real screens, the middle one in front. */
+    screens?: Pic[]
   }
+  /**
+   * The invitation at the end: start a similar project. Left out, it is written from the category; `service` is the
+   * Start a project service it opens with (e.g. product-design); `hide` leaves it out.
+   */
+  cta?: { title?: string; body?: string; service?: string; hide?: boolean }
   attribution: string
   sections: Section[]
   closing: { title: string; body: string }
   /** Category label used on related-project cards. */
   category: string
+  /**
+   * The Studio filters it appears under (Website / Product / Development). Left out, it is read from `category`:
+   * Website for "Website …", otherwise Product.
+   */
+  categories?: Category[]
+  /** The live website, when the project is online: the case study links to it ("View Live Website"). */
+  liveUrl?: string
+  /** Still being developed, e.g. live but unfinished (see `ProjectStage`). Left out when the project is complete. */
+  stage?: ProjectStage
   /** Card image for related-project carousels. */
   card: Pic
+  /** The one-line summary on project cards. Defaults to the description in `meta`. */
+  summary?: string
+  /** The project's film, played in the homepage's Featured Work. */
+  video?: FilmMedia
+  /** More images and videos, shown at the end of the case study. */
+  gallery?: GalleryItem[]
+  /**
+   * The project presentation: one finished image of the whole design (a board or presentation), uploaded when the
+   * project was started from an image. Shown whole on the case-study page, after the opening. Not the cover or the film.
+   */
+  presentation?: Presentation
 }
+
+/** A project's presentation image (see `StudioCase.presentation`). */
+export type Presentation = { src: string; alt?: string; w?: number; h?: number; _removed_src?: string }

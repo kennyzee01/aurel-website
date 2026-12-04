@@ -1,38 +1,38 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { DISCIPLINES, RELATED_PLACEHOLDERS, projectsFor, type Discipline, type ProjectImage } from '../content/projects'
+import { DISCIPLINES, type Discipline, type ProjectImage } from '../content/projects'
 import { Media, text, wrap } from './PageKit'
-import { STUDIO_CASES } from '../content/studio'
+import { caseStudiesFor } from '../content/portfolio'
 import { picSrc } from '../content/studio/types'
 
 export type RelatedItem = { key: string; title: string; category: string; href?: string; image?: ProjectImage }
 
 /**
- * The cards for a division's "Other projects" row: its published projects (except the one being viewed), then that
- * division's temporary placeholders. Add a project to PROJECTS and it appears here; nothing in the component changes.
+ * The cards for a division's "Other projects" row: its published projects (except the one being viewed) that have a
+ * picture. There are no placeholder cards: with nothing to show, the row (and its heading and arrows) is left out.
  */
 export function relatedItems(division: Discipline, currentSlug?: string): RelatedItem[] {
-  const published = projectsFor(division)
-    .filter((o) => o.slug !== currentSlug && (division !== 'engineering' || o.engineering))
-    .map((o) => ({
-      key: o.slug,
-      title: o.title,
-      category: o.engineering?.services[0] ?? o.type.split(' · ')[0],
-      href: o.href,
-      image: o.engineering?.preview ?? o.image,
-    }))
-  // Studio case studies built on the shared template (content/studio).
-  const cases =
-    division === 'studio'
-      ? STUDIO_CASES.filter((c) => c.slug !== currentSlug).map((c) => ({
-          key: c.slug,
-          title: c.name,
-          category: c.category,
-          href: `/studio/${c.slug}`,
-          image: { src: picSrc(c.slug, c.card, c.card.widths?.[0]), alt: '', width: c.card.w, height: c.card.h, fit: 'contain' as const, bg: c.theme.tint },
-        }))
-      : []
-  const placeholders = RELATED_PLACEHOLDERS[division].map((x) => ({ key: `placeholder-${x.title}`, ...x }))
-  return [...published, ...cases, ...placeholders]
+  // The division's published case studies, in display order (content/portfolio.ts).
+  const published = caseStudiesFor(division)
+    .filter((x) => x.slug !== currentSlug && (division !== 'engineering' || x.project.engineering))
+    .map(({ project: o, study: c }) =>
+      c
+        ? {
+            // Studio case studies built on the shared template (content/studio).
+            key: c.slug,
+            title: c.name,
+            category: c.category,
+            href: `/studio/${c.slug}`,
+            image: { src: picSrc(c.slug, c.card, c.card.widths?.[0]), alt: '', width: c.card.w, height: c.card.h, fit: 'contain' as const, bg: c.theme.tint },
+          }
+        : {
+            key: o.slug,
+            title: o.title,
+            category: o.engineering?.services[0] ?? o.type.split(' · ')[0],
+            href: o.href,
+            image: o.engineering?.preview ?? o.image,
+          },
+    )
+  return published.filter((x) => !!x.image?.src)
 }
 
 /**

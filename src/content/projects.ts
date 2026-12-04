@@ -8,16 +8,28 @@
  * - Order here is the order on the pages. Add a project by adding an entry; nothing else needs to change.
  */
 
+import type { FilmMedia, GalleryItem } from './media'
+import type { Presentation } from './studio/types'
+
 export type Discipline = 'studio' | 'engineering'
 
 /**
- * What kind of work a project is. A project can have several (e.g. ['Product', 'Development']).
- * The Studio filters use Website / Product / Development; the Works page uses Development across both divisions.
- * Only tag Development when the project was actually built, not only designed.
+ * A portfolio filter's id (content/filters.ts): the filters a project appears under. A project can have several
+ * (e.g. ['Product', 'Development']), each from its own division's filters. Only tag Development when the project was
+ * actually built, not only designed.
  */
-export type Category = 'Website' | 'Product' | 'Development' | 'Electrical' | 'Mechanical'
+export type Category = string
 
-export const STUDIO_CATEGORIES: Category[] = ['Website', 'Product', 'Development']
+/**
+ * Where a project's own development stands, shown on its cards, in Featured Work and in its case study. Left out, the
+ * project is complete and nothing is shown. Independent of visibility (`_status`), Featured Work and the case-study switch.
+ */
+export type ProjectStage = 'in-development'
+
+export const PROJECT_STAGES: Record<ProjectStage, string> = { 'in-development': 'In development' }
+
+/** The project's stage as a label, e.g. "In development", or undefined when it is complete. */
+export const stageLabel = (stage: string | undefined) => (stage && stage in PROJECT_STAGES ? PROJECT_STAGES[stage as ProjectStage] : undefined)
 
 export type ProjectImage = {
   src: string
@@ -40,16 +52,6 @@ export type EngineeringService = 'Electrical design' | 'Mechanical services' | '
  * (components/RelatedProjects). They have no page and no picture. Published projects of the division are shown before
  * them automatically; remove an entry once a real project of that kind is published (an empty list shows none).
  */
-export const RELATED_PLACEHOLDERS: Record<'studio' | 'engineering', Array<{ title: string; category: string }>> = {
-  studio: [
-    { title: 'Digital Product Design', category: 'Product Design' },
-    { title: 'Brand Identity', category: 'Branding' },
-    { title: 'Website Experience', category: 'Website Design' },
-  ],
-  // Every engineering card is a published project now.
-  engineering: [],
-}
-
 /** A drawing or visual from an engineering project. `focus` shows a detail of a larger sheet (in % and a zoom). */
 export type Artefact = ProjectImage & {
   title: string
@@ -113,7 +115,7 @@ export type EngineeringStudy = {
   comparison?: { left: Artefact; right: Artefact; caption: string }
   /** What was delivered, stated plainly (no results that are not documented). */
   delivered?: string[]
-  /** The project film. Leave `src` out until it exists: the section then shows a VIDEO_PENDING frame. */
+  /** The case study's film. Without `src` it falls back to the project's Film (`video`); with neither, no film section. */
   film?: { src?: string; poster?: string; caption: string }
   /** Visualisations still to come, shown as clearly marked RENDER_PENDING frames. */
   pendingVisuals?: string[]
@@ -172,9 +174,17 @@ export type Project = {
   outcome?: string
   image: ProjectImage
   /** The project's film, played in the homepage featured-work player. Leave out until one exists: the player then shows `image`. */
-  video?: { src: string; poster?: string }
+  video?: FilmMedia
+  /** More images and videos, shown at the end of the case study. */
+  gallery?: GalleryItem[]
+  /** The project presentation: one finished image of the whole design (see `StudioCase.presentation`). */
+  presentation?: Presentation
   /** Case-study link. Projects with a bespoke page point there; the rest use the shared template at /works/:slug. */
   href: string
+  /** The live website, when the project is online. */
+  liveUrl?: string
+  /** Still being developed (see `ProjectStage`); left out when complete. */
+  stage?: ProjectStage
   /** Content for the shared case-study template. Every part is optional. */
   study?: {
     overview?: string
@@ -363,7 +373,7 @@ export const PROJECTS: Project[] = [
     slug: 'residential-electrical-layout',
     title: 'Residential electrical layout',
     discipline: 'engineering',
-    categories: ['Electrical'],
+    categories: ['Electrical design'],
     type: 'Electrical design · Building layout',
     summary:
       'An electrical floor plan for a home: lighting, socket and AC circuits run from a single distribution board, documented with a full symbol legend.',
@@ -498,7 +508,7 @@ export const PROJECTS: Project[] = [
     slug: 'student-residential-facility',
     title: 'Electrical & Mechanical Services Design for a Student Residential Facility',
     discipline: 'engineering',
-    categories: ['Electrical', 'Mechanical'],
+    categories: ['Electrical design', 'Mechanical services', 'Solar & power systems'],
     type: 'Electrical & mechanical services · Student residence',
     summary:
       'The services design for a two-storey student residence around a central courtyard: lighting, power, distribution and backup supply, cold and hot water, fire fighting and drainage, drawn as one twelve-sheet set.',
@@ -732,7 +742,7 @@ export const PROJECTS: Project[] = [
     slug: 'residential-development-services',
     title: 'Electrical & Mechanical Services Design for a Residential Development',
     discipline: 'engineering',
-    categories: ['Electrical', 'Mechanical'],
+    categories: ['Electrical design', 'Mechanical services'],
     type: 'Electrical & mechanical services · Four duplexes',
     summary:
       'The services design for a terrace of four two-storey duplexes: lighting, power, air conditioning, distribution and backup supply, cold and hot water, fire extinguishers and drainage, drawn as one sixteen-sheet set.',
@@ -1015,7 +1025,7 @@ export const PROJECTS: Project[] = [
     slug: 'residential-building-services',
     title: 'Electrical & Mechanical Services Design for a Residential Building',
     discipline: 'engineering',
-    categories: ['Electrical', 'Mechanical'],
+    categories: ['Electrical design', 'Mechanical services'],
     type: 'Electrical & mechanical services · Duplex and 2-bedroom building',
     summary:
       'The services design for two buildings on one site, a duplex over three floors and a single-storey 2-bedroom building: lighting on inverter boards, power and air conditioning on the mains, solar fence lighting, water, fire extinguishers and drainage, drawn as one thirty-three-sheet set.',

@@ -1,32 +1,36 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { Button } from '../components/Button'
 import { text } from '../components/PageKit'
-import { DISCIPLINES, projectsFor, type Discipline, type Project } from '../content/projects'
-import { caseProject, findStudioCase } from '../content/studio'
+import { DISCIPLINES, stageLabel, type Discipline, type Project } from '../content/projects'
 import { SwipeDeck, type DeckPeek } from '../components/SwipeDeck'
 import { Enter } from '../components/Motion'
-import { FEATURED_STUDIO_CASES, isFeatured } from '../content/featured'
+import { featuredFor, type PortfolioProject } from '../content/portfolio'
+import { FILM_PLAYBACK, playback, type FilmMedia } from '../content/media'
+import { embedOf, embedUrl, isVideoSrc } from '../cms/media'
 
 const DIVISIONS: Discipline[] = ['studio', 'engineering']
 
+type Feature = Project & { film?: FilmMedia; caseStudy: boolean }
 
 /**
- * Each division's featured projects. Engineering: all of its projects. Studio: its projects, then the case studies
- * above. A case-study image that is not wide enough for the 16:9 player is shown whole, on the project's tint.
+ * A featured project as the player shows it, from its portfolio record (content/portfolio.ts): its film, still and
+ * whether its case study is published. A case-study image that is not wide enough for the 16:9 player is shown whole,
+ * on the project's tint.
  */
-const FEATURED: Record<Discipline, Project[]> = {
-  studio: [
-    ...projectsFor('studio').filter(isFeatured),
-    ...FEATURED_STUDIO_CASES.flatMap((slug) => {
-      const c = findStudioCase(slug)
-      if (!c || projectsFor('studio').some((p) => p.slug === slug)) return []
-      const p = caseProject(c)
-      return [p.image.width / p.image.height < 1.2 ? { ...p, image: { ...p.image, fit: 'contain' as const, bg: c.theme.tint } } : p]
-    }),
-  ],
-  engineering: projectsFor('engineering').filter(isFeatured),
+function feature(x: PortfolioProject): Feature {
+  const p = x.project
+  const narrow = x.study && p.image.width / p.image.height < 1.2
+  return { ...p, image: narrow ? { ...p.image, fit: 'contain' as const, bg: x.study!.theme.tint } : p.image, film: x.film, caseStudy: x.caseStudy }
+}
+
+/** Each division's Featured Work, in the order set in the admin (content/featured.ts). */
+const FEATURED: Record<Discipline, Feature[]> = {
+  studio: featuredFor('studio').map(feature),
+  engineering: featuredFor('engineering').map(feature),
 }
 const pad = (n: number) => String(n + 1).padStart(2, '0')
+/** The kind of work, followed by the project's stage when it is still in development. */
+const typeLine = (p: Project) => [p.type, stageLabel(p.stage)].filter(Boolean).join(' · ')
 
 /** Phones get the swipeable deck instead of the player with previews beneath it. */
 const PHONE = '(max-width: 767px)'
@@ -42,8 +46,8 @@ function usePhone() {
 }
 
 /** A project's picture for a neighbouring card in the phone deck (the film's poster when it has one). */
-const peekOf = (p: Project): DeckPeek =>
-  p.video?.poster ? { src: p.video.poster, contain: false, bg: '#000' } : { src: p.image.src, contain: p.image.fit === 'contain', bg: p.image.bg ?? '#ffffff' }
+const peekOf = (p: Feature): DeckPeek =>
+  p.film?.poster ? { src: p.film.poster, contain: false, bg: '#000' } : { src: p.image.src, contain: p.image.fit === 'contain', bg: p.image.bg ?? '#ffffff' }
 
 function Chevron({ dir }: { dir: 'prev' | 'next' }) {
   return (
@@ -64,7 +68,10 @@ function Chevron({ dir }: { dir: 'prev' | 'next' }) {
  * - Projects without a film (or whose film fails to load) show their still image and wait for the visitor:
  *   nothing advances on a timer.
  * - Films play muted once the player is on screen (not with reduced motion), pause when it leaves, and never
- *   resume after the visitor pauses them. Project data comes from `FEATURED` above (content/projects.ts and content/studio).
+ *   resume after the visitor pauses them. Project data comes from `FEATURED` above (content/portfolio.ts).
+ * - Each film's playback is set in the admin. By default it autoplays muted and loops without controls (a looping film
+ *   doesn't end, so the visitor moves on with the selectors); a small play/pause button stands in for the controls.
+ *   GIFs show as images; YouTube and Vimeo films play in their own player.
  */
 function FeaturedPlayer() {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -89,8 +96,12 @@ function FeaturedPlayer() {
   const list = FEATURED[division]
   const p = list[Math.min(at, list.length - 1)]
   const d = DISCIPLINES[division]
-  const film = p.video && !failed.has(p.video.src) ? p.video : undefined
-  const autoplay = inView && !reduced && !userPaused.current
+  const film = p.film && !failed.has(p.film.src) ? p.film : undefined
+  const pb = playback(film, FILM_PLAYBACK)
+  const embed = film ? embedOf(film.src) : null
+  const isVideo = !!film && !embed && isVideoSrc(film.src)
+  const autoplay = pb.autoplay && inView && !reduced && !userPaused.current
+  const [playing, setPlaying] = useState(false)
 
   // Positions are worked out from the latest state, so quick repeated clicks each count.
   const n = list.length
@@ -126,12 +137,21 @@ function FeaturedPlayer() {
   useEffect(() => {
     const v = videoRef.current
     if (!v) return
-    if (inView && !reduced && !userPaused.current) v.play().catch(() => undefined)
+    if (inView && !reduced && !userPaused.current && pb.autoplay)
+      v.play().catch(() => {
+        // Browsers refuse autoplay with sound: start muted instead.
+        if (v.muted) return
+        v.muted = true
+        void v.play().catch(() => undefined)
+      })
     else if (!inView && !v.paused) {
       ourPause.current = true
       v.pause()
     }
-  }, [inView, reduced, run])
+  }, [inView, reduced, run, pb.autoplay])
+
+  // A new film starts out paused until it actually plays.
+  useEffect(() => setPlaying(false), [run])
 
   const onEnded = () => {
     if (dragging.current) return void (endedDuringDrag.current = true)
@@ -194,15 +214,29 @@ function FeaturedPlayer() {
                 className="relative aspect-video w-full overflow-hidden rounded-[16px] border-2 border-navy bg-black shadow-[0_40px_80px_-52px_rgba(0,0,16,0.6)] lg:rounded-[20px]"
               >
                 <div key={`${division}-${p.slug}-${run}`} className="fp-feature absolute inset-0">
-                  {film ? (
+                  {film && embed ? (
+                    // A YouTube or Vimeo film: the platform's player, with the film's playback (autoplay only muted).
+                    <iframe
+                      src={embedUrl(embed, { ...pb, autoplay: pb.autoplay && inView && !reduced })}
+                      title={`${p.title} film`}
+                      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                      allowFullScreen
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      className="absolute inset-0 size-full border-0"
+                    />
+                  ) : film && !isVideo ? (
+                    // A GIF (or other animated image) film.
+                    <img src={film.src} alt={`${p.title} film`} draggable={false} className="absolute inset-0 size-full bg-black object-contain" />
+                  ) : film ? (
                     <video
                       ref={(v) => {
                         videoRef.current = v
-                        if (v) v.muted = muted.current
+                        if (v) v.muted = pb.muted
                       }}
                       src={film.src}
                       poster={film.poster}
-                      controls
+                      controls={pb.controls}
+                      loop={pb.loop}
                       playsInline
                       autoPlay={autoplay}
                       preload="metadata"
@@ -212,10 +246,12 @@ function FeaturedPlayer() {
                       onPlay={() => {
                         userPaused.current = false
                         advancing.current = false
+                        setPlaying(true)
                       }}
                       onPause={(e) => {
                         if (!ourPause.current && !e.currentTarget.ended) userPaused.current = true
                         ourPause.current = false
+                        setPlaying(false)
                       }}
                       onVolumeChange={(e) => (muted.current = e.currentTarget.muted)}
                       onTimeUpdate={(e) => {
@@ -225,20 +261,35 @@ function FeaturedPlayer() {
                       className="absolute inset-0 size-full bg-black object-contain"
                     />
                   ) : (
-                    <>
-                      <img
-                        src={p.image.src}
-                        alt={p.image.alt}
-                        draggable={false}
-                        className={`absolute inset-0 size-full ${p.image.fit === 'contain' ? 'object-contain p-[6%]' : 'object-cover'}`}
-                        style={{ background: p.image.bg ?? '#ffffff' }}
-                      />
-                      <span className="absolute bottom-4 left-4 rounded-full border border-fg/10 bg-white/90 px-3 py-1.5 font-mono text-[10px] tracking-[0.16em] text-text-sub-1 uppercase backdrop-blur-sm">
-                        Film coming soon
-                      </span>
-                    </>
+                    <img
+                      src={p.image.src}
+                      alt={p.image.alt}
+                      draggable={false}
+                      className={`absolute inset-0 size-full ${p.image.fit === 'contain' ? 'object-contain p-[6%]' : 'object-cover'}`}
+                      style={{ background: p.image.bg ?? '#ffffff' }}
+                    />
                   )}
                 </div>
+                {/* Without the browser's controls, a quiet play/pause stands in for them. */}
+                {isVideo && !pb.controls && (
+                  <button
+                    type="button"
+                    aria-label={playing ? `Pause the ${p.title} film` : `Play the ${p.title} film`}
+                    onClick={() => {
+                      const v = videoRef.current
+                      if (!v) return
+                      if (v.paused) {
+                        userPaused.current = false
+                        void v.play().catch(() => undefined)
+                      } else v.pause()
+                    }}
+                    className="absolute right-3 bottom-3 z-10 grid size-9 cursor-pointer place-items-center rounded-full bg-black/45 text-white/90 opacity-70 backdrop-blur-sm transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3.5 fill-current">
+                      {playing ? <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /> : <path d="M8 5v14l11-7z" />}
+                    </svg>
+                  </button>
+                )}
               </div>
             )
             if (!phone || n < 2) return player
@@ -275,10 +326,11 @@ function FeaturedPlayer() {
                 {p.title}
               </span>
               <span key={`${division}-${p.slug}-type`} className="np-caption block min-w-0 text-[14px] leading-[1.4] text-text-sub-1 sm:col-start-1 sm:text-[15px]">
-                {p.type}
+                {typeLine(p)}
               </span>
               {/* The site's secondary button (as "Explore our works" / "Explore our approach"). From sm up it is centred on the
                   title's line; the negative margin keeps its height from pushing the type further down. */}
+              {p.caseStudy && (
               <Button
                 href={p.href}
                 label="View case study"
@@ -288,6 +340,7 @@ function FeaturedPlayer() {
                 className="mt-3.5 w-fit px-6 py-3 sm:col-start-2 sm:row-start-1 sm:-my-2 sm:self-center"
                 labelClassName="text-[16px]"
               />
+              )}
             </div>
           </div>
           <div className="mt-4">
@@ -312,7 +365,7 @@ function FeaturedPlayer() {
                 >
                   <span className="relative block h-[3px] w-8 overflow-hidden rounded-full bg-fg/15 sm:w-10">
                     {i < at && <span className="absolute inset-0 bg-fg" />}
-                    {i === at && <span ref={fillRef} className={`absolute inset-y-0 left-0 bg-fg ${film ? '' : 'w-full'}`} style={film ? { width: '0%' } : undefined} />}
+                    {i === at && <span ref={fillRef} className={`absolute inset-y-0 left-0 bg-fg ${isVideo ? '' : 'w-full'}`} style={isVideo ? { width: '0%' } : undefined} />}
                   </span>
                 </button>
               ))}
@@ -357,11 +410,11 @@ function FeaturedPlayer() {
                       style={{ background: item.image.bg ?? '#f0f0f0' }}
                     >
                       <img
-                        src={item.video?.poster ?? item.image.src}
+                        src={item.film?.poster ?? item.image.src}
                         alt=""
                         decoding="async"
                         draggable={false}
-                        className={`absolute inset-0 size-full ${!item.video?.poster && item.image.fit === 'contain' ? 'object-contain p-[6%]' : 'object-cover'}`}
+                        className={`absolute inset-0 size-full ${!item.film?.poster && item.image.fit === 'contain' ? 'object-contain p-[6%]' : 'object-cover'}`}
                       />
                     </span>
                     <span className="min-w-0">
@@ -375,7 +428,7 @@ function FeaturedPlayer() {
                       >
                         {item.title}
                       </span>
-                      <span className="mt-0.5 hidden truncate text-[12px] leading-[1.35] text-text-sub-2 lg:block">{item.type}</span>
+                      <span className="mt-0.5 hidden truncate text-[12px] leading-[1.35] text-text-sub-2 lg:block">{typeLine(item)}</span>
                     </span>
                   </button>
                 </li>

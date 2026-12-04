@@ -1,11 +1,17 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Reveal } from '../components/CaseStudyKit'
 import { RelatedProjects } from '../components/RelatedProjects'
+import { ProjectGallery } from '../components/ProjectGallery'
 import { CompareSlider } from '../components/CompareSlider'
 import { CircuitExplorer } from '../components/EngineeringDrawings'
 import { DisciplineTag, Label, Media, PageShell, Pending, text, useInView, wrap } from '../components/PageKit'
 import { DISCIPLINES, type Project } from '../content/projects'
 import { Words } from '../components/Motion'
+import { embedOf, isVideoSrc } from '../cms/media'
+import { CaseFilm } from '../components/CaseFilm'
+import { ProjectPresentation } from '../components/ProjectPresentation'
+import { MediaView } from '../components/ProjectMedia'
+import { GALLERY_PLAYBACK } from '../content/media'
 
 const delay = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties
 
@@ -91,15 +97,28 @@ export function CaseStudyPage({ project: p }: { project: Project }) {
             </div>
           </dl>
         </div>
-        <div className={`${wrap} pb-20 md:pb-28`}>
-          <div
-            className={`cs-enter-wipe relative mx-auto overflow-hidden rounded-[20px] border border-fg/[0.06] md:rounded-[28px] ${portrait ? 'aspect-[4/5] max-w-[560px]' : ''}`}
-            style={{ ...delay(250), aspectRatio: portrait ? undefined : `${p.image.width} / ${p.image.height}`, background: p.image.bg ?? '#f0f0f0' }}
-          >
-            <Media image={p.image} eager sizes="100vw" />
+        {/* Without a cover (a project started from its presentation), the opening has no picture of its own. */}
+        {p.image.src ? (
+          <div className={`${wrap} pb-20 md:pb-28`}>
+            <div
+              className={`cs-enter-wipe relative mx-auto overflow-hidden rounded-[20px] border border-fg/[0.06] md:rounded-[28px] ${portrait ? 'aspect-[4/5] max-w-[560px]' : ''}`}
+              style={{ ...delay(250), aspectRatio: portrait ? undefined : `${p.image.width} / ${p.image.height}`, background: p.image.bg ?? '#f0f0f0' }}
+            >
+              <Media image={p.image} eager sizes="100vw" />
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="pb-8 md:pb-12" />
+        )}
       </section>
+
+      {p.presentation?.src && (
+        <section aria-label="Project presentation" className="bg-page">
+          <Reveal className={`${wrap} pb-20 md:pb-28`}>
+            <ProjectPresentation p={p.presentation} name={p.title} />
+          </Reveal>
+        </section>
+      )}
 
       {/* Story */}
       <section aria-label="The project" className="bg-surface">
@@ -171,6 +190,31 @@ export function CaseStudyPage({ project: p }: { project: Project }) {
           </div>
         </div>
       </section>
+
+      {/* The project's Film (the admin's Film field), when it has one: optional, so without it there's no section. */}
+      {p.video?.src && (
+        <section aria-labelledby="film-title" className="bg-page">
+          <div className={`${wrap} pb-24 md:pb-32`}>
+            <Reveal className="mx-auto max-w-[1000px]">
+              <Label n={String(sections.length + 3).padStart(2, '0')}>Film</Label>
+              <h2 id="film-title" className={`mt-8 ${text.h2}`}>
+                {p.title} in motion.
+              </h2>
+            </Reveal>
+            <Reveal as="figure" className="mx-auto mt-14 max-w-[1240px]">
+              <div className="relative aspect-video overflow-hidden rounded-[18px] bg-black">
+                {isVideoSrc(p.video.src) && !embedOf(p.video.src) && !/\.gif(\?|#|$)/i.test(p.video.src) ? (
+                  <CaseFilm key={p.video.src} src={p.video.src} poster={p.video.poster} label={`The ${p.title} film`} pill={{ circle: 'bg-[#010172]', text: 'text-[#000010]' }} />
+                ) : (
+                  <MediaView src={p.video.src} poster={p.video.poster} pb={GALLERY_PLAYBACK} title={`The ${p.title} film`} fit="contain" className="absolute inset-0 size-full" />
+                )}
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      )}
+
+      <ProjectGallery items={p.gallery} title={`More from ${p.title}.`} />
 
       {/* More from the division: published projects, then temporary placeholders. */}
       <RelatedProjects division={p.discipline} currentSlug={p.slug} />

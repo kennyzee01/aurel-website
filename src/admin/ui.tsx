@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { embedOf, isExternal, isImageSrc, isVideoSrc } from '../cms/media'
-import { api, type MediaFile } from './api'
+import { api, type MediaFile, type MediaStorage } from './api'
 
 /* The admin's UI kit: buttons, fields, toasts, confirmations, and everything for choosing and previewing media. */
 
@@ -9,9 +9,9 @@ export const cx = (...c: Array<string | false | null | undefined>) => c.filter(B
 export function Btn({ tone = 'quiet', size = 'md', className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'primary' | 'quiet' | 'danger' | 'ghost'; size?: 'sm' | 'md' }) {
   const tones = {
     primary: 'bg-btn text-btn-fg hover:opacity-90',
-    quiet: 'border border-fg/15 bg-card text-text-main hover:border-fg/35',
-    danger: 'border border-[#e22020]/40 text-[#e22020] hover:bg-[#e22020]/10',
-    ghost: 'text-text-sub-1 hover:bg-fg/[0.06] hover:text-text-main',
+    quiet: 'border edge-15 bg-card text-text-main hover:edge-35',
+    danger: 'border border-danger/40 text-danger hover:bg-danger/10',
+    ghost: 'text-text-sub-1 hover:shade-6 hover:text-text-main',
   }
   return (
     <button
@@ -33,6 +33,7 @@ const ICONS: Record<string, string> = {
   video: 'M3.5 6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2zM13.5 8.5l3-2v7l-3-2',
   link: 'M8.5 11.5a3 3 0 0 0 4.24 0l2.5-2.5a3 3 0 0 0-4.24-4.24l-.75.75M11.5 8.5a3 3 0 0 0-4.24 0l-2.5 2.5a3 3 0 0 0 4.24 4.24l.75-.75',
   upload: 'M10 13V4m0 0L6.5 7.5M10 4l3.5 3.5M4 13.5v1a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-1',
+  sound: 'M3.5 8h2.7L10 4.8v10.4L6.2 12H3.5zM13 7.6a3.4 3.4 0 0 1 0 4.8M15.3 5.4a6.5 6.5 0 0 1 0 9.2',
   trash: 'M4.5 6h11M8 6V4.5h4V6m-6 0 .6 9.1a1.5 1.5 0 0 0 1.5 1.4h3.8a1.5 1.5 0 0 0 1.5-1.4L14 6',
   up: 'M10 15.5v-11m0 0L5.5 9M10 4.5 14.5 9',
   down: 'M10 4.5v11m0 0L5.5 11m4.5 4.5 4.5-4.5',
@@ -63,7 +64,7 @@ export function Icon({ name, className = 'size-4' }: { name: keyof typeof ICONS 
 }
 
 export const inputCls =
-  'w-full rounded-[10px] border border-fg/15 bg-card px-3 py-2 text-[14px] leading-[1.45] text-text-main outline-none placeholder:text-text-sub-2 focus:border-indigo focus:ring-2 focus:ring-indigo/15'
+  'w-full rounded-[10px] border edge-15 bg-field px-3 py-2 text-[14px] leading-[1.45] text-text-main outline-none placeholder:text-text-sub-2 focus:border-indigo focus:ring-2 focus:ring-indigo/15'
 
 export function Field({ label, hint, children, as = 'label' }: { label: string; hint?: ReactNode; children: ReactNode; as?: 'label' | 'div' }) {
   const Tag = as
@@ -92,7 +93,7 @@ export function Toggle({ checked, onChange, label, hint, disabled }: { checked: 
     <label className={cx('flex cursor-pointer items-start gap-3', disabled && 'cursor-not-allowed opacity-50')}>
       <span className="relative mt-0.5 inline-flex shrink-0">
         <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
-        <span className="h-5 w-9 rounded-full bg-fg/20 transition-colors peer-checked:bg-[#06B211] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo" />
+        <span className="h-5 w-9 rounded-full shade-20 transition-colors peer-checked:bg-[#06B211] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo" />
         <span className="absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4" />
       </span>
       <span className="min-w-0">
@@ -107,19 +108,19 @@ export function Badge({ tone, children }: { tone: 'draft' | 'live' | 'hidden' | 
   const t = {
     draft: 'bg-[#E08A00]/15 text-[#a86400] dark:text-[#ffb547]',
     live: 'bg-[#06B211]/15 text-[#05800c] dark:text-[#38e04a]',
-    hidden: 'bg-fg/10 text-text-sub-1',
+    hidden: 'shade-10 text-text-sub-1',
     edited: 'bg-indigo/10 text-indigo',
-    neutral: 'bg-fg/[0.06] text-text-sub-1',
+    neutral: 'shade-6 text-text-sub-1',
   }[tone]
   return <span className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-medium whitespace-nowrap', t)}>{children}</span>
 }
 
-export const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) => <div className={cx('rounded-[18px] border border-fg/10 bg-card p-5', className)}>{children}</div>
+export const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) => <div className={cx('rounded-[18px] border edge-10 bg-card p-5', className)}>{children}</div>
 
 /** A friendly "nothing here" panel. */
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-[16px] border border-dashed border-fg/20 px-6 py-10 text-center">
+    <div className="rounded-[16px] border border-dashed edge-20 px-6 py-10 text-center">
       <p className="m-0 text-[14px] font-medium text-text-main">{title}</p>
       {children && <p className="mx-auto mt-1.5 mb-0 max-w-[46ch] text-[13px] leading-[1.5] text-text-sub-1">{children}</p>}
       {action && <div className="mt-4 flex justify-center gap-2">{action}</div>}
@@ -188,15 +189,15 @@ export function Modal({ title, onClose, children, wide, footer }: { title: strin
   }, [onClose])
   return (
     <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[250] flex items-center justify-center bg-[#000010]/50 p-3 sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={cx('flex max-h-[92vh] w-full flex-col overflow-hidden rounded-[18px] bg-page shadow-2xl', wide === 'xl' ? 'max-w-[1200px]' : wide ? 'max-w-[960px]' : 'max-w-[480px]')}>
-        <div className="flex items-center justify-between gap-3 border-b border-fg/10 px-5 py-3.5">
+      <div className={cx('flex max-h-[92vh] w-full flex-col overflow-hidden rounded-[18px] bg-dialog shadow-2xl dark:border dark:edge-15', wide === 'xl' ? 'max-w-[1200px]' : wide ? 'max-w-[960px]' : 'max-w-[480px]')}>
+        <div className="flex items-center justify-between gap-3 border-b edge-10 px-5 py-3.5">
           <h2 className="m-0 text-[15px] font-semibold">{title}</h2>
           <Btn tone="ghost" onClick={onClose} aria-label="Close">
             ✕
           </Btn>
         </div>
         <div className="overflow-auto p-5">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-fg/10 px-5 py-3.5">{footer}</div>}
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t edge-10 px-5 py-3.5">{footer}</div>}
       </div>
     </div>
   )
@@ -318,9 +319,18 @@ export function Thumb({ src, className = '', fit = 'contain' }: { src: string; c
   const [broken, setBroken] = useState(false)
   useEffect(() => setBroken(false), [src])
   const kind = mediaKindOf(src)
+  if (/\.(mp3|m4a|wav|ogg)$/i.test(src))
+    return (
+      <div className={cx('grid place-items-center shade-5 text-text-sub-2', className)}>
+        <span className="flex flex-col items-center gap-1 text-[11px]">
+          <Icon name="sound" className="size-6 opacity-70" />
+          Sound
+        </span>
+      </div>
+    )
   if (kind === 'none' || broken)
     return (
-      <div className={cx('grid place-items-center bg-fg/[0.05] text-text-sub-2', className)}>
+      <div className={cx('grid place-items-center shade-5 text-text-sub-2', className)}>
         <span className="flex flex-col items-center gap-1 text-[11px]">
           <Icon name="image" className="size-5 opacity-60" />
           {broken ? 'Can’t load' : 'No media'}
@@ -348,7 +358,7 @@ export function Thumb({ src, className = '', fit = 'contain' }: { src: string; c
       alt=""
       loading="lazy"
       onError={() => setBroken(true)}
-      className={cx('bg-[repeating-conic-gradient(#0000_0_25%,#8881_0_50%)] bg-[length:16px_16px]', fit === 'cover' ? 'object-cover' : 'object-contain', className)}
+      className={cx('checker bg-[length:16px_16px]', fit === 'cover' ? 'object-cover' : 'object-contain', className)}
     />
   )
 }
@@ -360,7 +370,7 @@ export function MediaPreview({ src, onClose, title }: { src: string; onClose: ()
   const e = embedOf(src)
   return (
     <Modal title={title ?? mediaName(src)} onClose={onClose} wide="xl">
-      <div className="grid place-items-center rounded-[12px] bg-[repeating-conic-gradient(#0000_0_25%,#8881_0_50%)] bg-[length:20px_20px]">
+      <div className="grid place-items-center rounded-[12px] checker bg-[length:20px_20px]">
         {e ? (
           <div className="relative aspect-video w-full">
             <iframe src={e.embed} title={title ?? 'Video'} allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen className="absolute inset-0 size-full border-0" />
@@ -396,7 +406,9 @@ export function useMediaList() {
   return { list, reload }
 }
 
-export const ACCEPT = '.jpg,.jpeg,.png,.webp,.svg,.mp4,.webm'
+export const ACCEPT = '.jpg,.jpeg,.png,.webp,.gif,.avif,.svg,.mp4,.m4v,.webm'
+export const ACCEPT_VIDEO = '.mp4,.m4v,.webm'
+export const ACCEPT_IMAGE = '.jpg,.jpeg,.png,.webp,.gif,.avif,.svg'
 
 export async function uploadFiles(files: FileList | File[]) {
   const done: MediaFile[] = []
@@ -455,6 +467,15 @@ function probeVideo(url: string, ms = 15000): Promise<Probe | null> {
   })
 }
 
+/** Video sites that are recognised but can't be played on the site (YouTube and Vimeo are handled by `embedOf`). */
+const VIDEO_PLATFORMS: Array<[RegExp, string]> = [
+  [/(^|\.)(dailymotion\.com|dai\.ly)$/, 'Dailymotion'],
+  [/(^|\.)loom\.com$/, 'Loom'],
+  [/(^|\.)(wistia\.com|wistia\.net|wi\.st)$/, 'Wistia'],
+  [/(^|\.)streamable\.com$/, 'Streamable'],
+  [/(^|\.)twitch\.tv$/, 'Twitch'],
+]
+
 export type LinkCheck = { ok: true; src: string; kind: MediaKind; detail: string; warning?: string } | { ok: false; error: string }
 
 /**
@@ -485,6 +506,12 @@ export async function checkMediaLink(raw: string, opts: { allowEmbed?: boolean; 
     return { ok: true, src: text, kind: embed.provider, detail: `${name} video. It plays in ${name}’s own player on the website.`, warning }
   }
   const host = u.hostname.replace(/^www\./, '')
+  const platform = VIDEO_PLATFORMS.find(([re]) => re.test(host))?.[1]
+  if (platform)
+    return {
+      ok: false,
+      error: `${platform} links aren’t supported: ${platform} doesn’t let its videos play inside other websites the way the site needs. Use ${opts.allowEmbed ? 'a YouTube or Vimeo link, ' : ''}a direct link to an MP4 or WebM file, or download the video and upload it.`,
+    }
   if (/(^|\.)drive\.google\.com$|(^|\.)docs\.google\.com$/.test(host))
     return { ok: false, error: 'Google Drive links open a Drive page rather than the file itself, so they can’t be shown on the website. Download the file and upload it here instead.' }
   if (/(^|\.)(instagram|facebook|pinterest|tiktok|x|twitter|linkedin)\.com$/.test(host))
@@ -520,8 +547,24 @@ export async function checkMediaLink(raw: string, opts: { allowEmbed?: boolean; 
  * Choose media for a spot: from the library, by uploading a file, or from a link. `want` limits it to images or
  * videos where the spot can only show one of them.
  */
-export function AddMediaDialog({ title, value, want = 'any', allowEmbed, onPick, onClose }: { title: string; value?: string; want?: 'image' | 'video' | 'any'; allowEmbed?: boolean; onPick: (src: string) => void; onClose: () => void }) {
-  const [tab, setTab] = useState<'library' | 'upload' | 'link'>('library')
+export function AddMediaDialog({
+  title,
+  value,
+  want = 'any',
+  allowEmbed,
+  onPick,
+  onClose,
+  tab: firstTab = 'library',
+}: {
+  title: string
+  value?: string
+  want?: 'image' | 'video' | 'any'
+  allowEmbed?: boolean
+  onPick: (src: string) => void
+  onClose: () => void
+  tab?: 'library' | 'upload' | 'link'
+}) {
+  const [tab, setTab] = useState<'library' | 'upload' | 'link'>(firstTab)
   const tabs = [
     { id: 'library' as const, label: 'Media Library', icon: 'grid' },
     { id: 'upload' as const, label: 'Upload File', icon: 'upload' },
@@ -529,7 +572,7 @@ export function AddMediaDialog({ title, value, want = 'any', allowEmbed, onPick,
   ]
   return (
     <Modal title={title} onClose={onClose} wide>
-      <div role="tablist" className="mb-5 flex flex-wrap gap-1 rounded-full bg-fg/[0.05] p-1 sm:w-fit">
+      <div role="tablist" className="mb-5 flex flex-wrap gap-1 rounded-full shade-5 p-1 sm:w-fit">
         {tabs.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} type="button" onClick={() => setTab(t.id)} className={cx('flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px]', tab === t.id ? 'bg-card font-medium shadow-sm' : 'text-text-sub-1 hover:text-text-main')}>
             <Icon name={t.icon} />
@@ -549,7 +592,7 @@ function LibraryTab({ value, want, onPick }: { value?: string; want: 'image' | '
   const [q, setQ] = useState('')
   const [type, setType] = useState<'all' | 'image' | 'video'>(want === 'any' ? 'all' : want)
   const shown = useMemo(
-    () => (list ?? []).filter((m) => (type === 'all' || (type === 'video') === m.type.startsWith('video')) && m.path.toLowerCase().includes(q.toLowerCase())).slice(0, 300),
+    () => (list ?? []).filter((m) => !m.type.startsWith('audio') && (type === 'all' || (type === 'video') === m.type.startsWith('video')) && m.path.toLowerCase().includes(q.toLowerCase())).slice(0, 300),
     [list, q, type],
   )
   return (
@@ -574,7 +617,7 @@ function LibraryTab({ value, want, onPick }: { value?: string; want: 'image' | '
       ) : (
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
           {shown.map((m) => (
-            <button key={m.path} type="button" onClick={() => onPick(m.path)} title={`Use ${mediaName(m.path)}`} className={cx('cursor-pointer overflow-hidden rounded-[12px] border text-left transition-colors hover:border-indigo', m.path === value ? 'border-indigo ring-2 ring-indigo/20' : 'border-fg/10')}>
+            <button key={m.path} type="button" onClick={() => onPick(m.path)} title={`Use ${mediaName(m.path)}`} className={cx('cursor-pointer overflow-hidden rounded-[12px] border text-left transition-colors hover:border-indigo', m.path === value ? 'border-indigo ring-2 ring-indigo/20' : 'edge-10')}>
               <Thumb src={m.path} className="aspect-[4/3] w-full" />
               <span className="block truncate px-2 py-1.5 text-[11.5px] text-text-sub-1">{mediaName(m.path)}</span>
             </button>
@@ -585,39 +628,92 @@ function LibraryTab({ value, want, onPick }: { value?: string; want: 'image' | '
   )
 }
 
+const UPLOAD_LIMIT = 200 * 1024 * 1024
+
+/** Why a file can't be uploaded to a spot, or '' when it can. Checked before anything is sent. */
+export function uploadProblem(f: File, want: 'image' | 'video' | 'any') {
+  const ext = (f.name.match(/\.[^.]+$/)?.[0] ?? '').toLowerCase()
+  const accept = (want === 'image' ? ACCEPT_IMAGE : want === 'video' ? `${ACCEPT_VIDEO},.gif` : ACCEPT).split(',')
+  if (!accept.includes(ext)) {
+    if (want === 'video' && /^\.(mov|avi|mkv|wmv|flv|3gp)$/.test(ext)) return `${ext.slice(1).toUpperCase()} videos don’t play in every browser. Export the video as MP4 (H.264) and upload that.`
+    return `${ext ? ext.slice(1).toUpperCase() : 'This'} files can’t be used here. Choose ${want === 'video' ? 'an MP4 or WebM video' : want === 'image' ? 'a JPG, PNG, WebP, GIF, AVIF or SVG image' : 'an image or an MP4/WebM video'}.`
+  }
+  if (f.size > UPLOAD_LIMIT) return `This file is ${fmtSize(f.size)}; the limit is 200 MB. Export a smaller version (for the web, 1920 pixels wide is plenty).`
+  return ''
+}
+
+/** Where uploads are kept, in plain words, shown wherever files are uploaded. Fetched once per admin session. */
+let storageInfo: Promise<MediaStorage | null> | null = null
+export function useStorageInfo() {
+  const [info, setInfo] = useState<MediaStorage | null>(null)
+  useEffect(() => {
+    storageInfo ??= api.storage().catch(() => null)
+    void storageInfo.then(setInfo)
+  }, [])
+  return info
+}
+
 function UploadTab({ want, onPick }: { want: 'image' | 'video' | 'any'; onPick: (src: string) => void }) {
   const file = useRef<HTMLInputElement>(null)
-  const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState<number | null>(null)
+  const [error, setError] = useState('')
   const [over, setOver] = useState(false)
-  const accept = want === 'image' ? '.jpg,.jpeg,.png,.webp,.svg' : want === 'video' ? '.mp4,.webm' : ACCEPT
+  const storage = useStorageInfo()
+  const accept = want === 'image' ? ACCEPT_IMAGE : want === 'video' ? `${ACCEPT_VIDEO},.gif` : ACCEPT
+  const busy = progress !== null
   const take = async (files: FileList | null) => {
-    if (!files?.length) return
-    setBusy(true)
-    const up = await uploadFiles([files[0]])
-    setBusy(false)
-    if (up[0]) onPick(up[0].path)
+    const f = files?.[0]
+    if (!f || busy) return
+    const problem = uploadProblem(f, want)
+    setError(problem)
+    if (problem) return
+    setProgress(0)
+    try {
+      const up = await api.uploadWithProgress(f, setProgress)
+      toast(`Uploaded ${f.name}`)
+      onPick(up.path)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setProgress(null)
+      if (file.current) file.current.value = ''
+    }
   }
   return (
-    <div
-      onDragOver={(e) => {
-        e.preventDefault()
-        setOver(true)
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(e) => {
-        e.preventDefault()
-        setOver(false)
-        void take(e.dataTransfer.files)
-      }}
-      className={cx('grid place-items-center rounded-[16px] border-2 border-dashed px-6 py-14 text-center transition-colors', over ? 'border-indigo bg-indigo/5' : 'border-fg/20')}
-    >
-      <Icon name="upload" className="size-8 text-text-sub-2" />
-      <p className="mt-3 mb-1 text-[14px] font-medium">{busy ? 'Uploading…' : 'Drag a file here, or choose one from your computer'}</p>
-      <p className="m-0 text-[12px] text-text-sub-2">{want === 'video' ? 'MP4 or WebM' : want === 'image' ? 'JPG, PNG, WebP or SVG' : 'JPG, PNG, WebP, SVG, MP4 or WebM'} · up to 200 MB. It is added to the Media Library too.</p>
-      <input ref={file} type="file" accept={accept} className="hidden" onChange={(e) => void take(e.target.files)} />
-      <Btn tone="primary" className="mt-5" disabled={busy} onClick={() => file.current?.click()}>
-        Choose File
-      </Btn>
+    <div className="space-y-3">
+      <div
+        onDragOver={(e) => {
+          e.preventDefault()
+          setOver(true)
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => {
+          e.preventDefault()
+          setOver(false)
+          void take(e.dataTransfer.files)
+        }}
+        className={cx('grid place-items-center rounded-[16px] border-2 border-dashed px-6 py-14 text-center transition-colors', over ? 'border-indigo bg-indigo/5' : 'edge-20')}
+      >
+        <Icon name="upload" className="size-8 text-text-sub-2" />
+        <p className="mt-3 mb-1 text-[14px] font-medium">{busy ? `Uploading… ${Math.round((progress ?? 0) * 100)}%` : 'Drag a file here, or choose one from your computer'}</p>
+        {busy ? (
+          <div className="mt-2 h-1.5 w-full max-w-[320px] overflow-hidden rounded-full shade-10" role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((progress ?? 0) * 100)}>
+            <div className="h-full rounded-full bg-indigo transition-[width]" style={{ width: `${(progress ?? 0) * 100}%` }} />
+          </div>
+        ) : (
+          <p className="m-0 text-[12px] text-text-sub-2">{want === 'video' ? 'MP4 (H.264), M4V or WebM' : want === 'image' ? 'JPG, PNG, WebP, GIF, AVIF or SVG' : 'JPG, PNG, WebP, GIF, AVIF, SVG, MP4 or WebM'} · up to 200 MB. It is added to the Media Library too.</p>
+        )}
+        <input ref={file} type="file" accept={accept} className="hidden" onChange={(e) => void take(e.target.files)} />
+        <Btn tone="primary" className="mt-5" disabled={busy} onClick={() => file.current?.click()}>
+          Choose File
+        </Btn>
+      </div>
+      {error && (
+        <p role="alert" className="m-0 rounded-[12px] bg-[#e22020]/10 px-4 py-3 text-[13px] leading-[1.5] text-[#b01818] dark:text-[#ff8a8a]">
+          {error}
+        </p>
+      )}
+      {storage && !storage.persistent && <p className="m-0 rounded-[10px] bg-[#E08A00]/12 px-3 py-2 text-[12px] leading-[1.5] text-[#8a5200] dark:text-[#ffb547]">{storage.note}</p>}
     </div>
   )
 }
@@ -675,7 +771,7 @@ function LinkTab({ want, allowEmbed, onPick }: { want: 'image' | 'video' | 'any'
           ) : res.kind === 'video' ? (
             <video src={res.src} controls muted playsInline className="max-h-[340px] w-full rounded-[12px] bg-black" />
           ) : (
-            <div className="grid place-items-center rounded-[12px] bg-[repeating-conic-gradient(#0000_0_25%,#8881_0_50%)] bg-[length:16px_16px]">
+            <div className="grid place-items-center rounded-[12px] checker bg-[length:16px_16px]">
               <img src={res.src} alt="" referrerPolicy="no-referrer" className="max-h-[340px] max-w-full object-contain" />
             </div>
           )}
@@ -735,11 +831,11 @@ export function MediaField({
     toast(`${noun} removed from this section. It will be gone from the website once you publish.`, 'ok', { label: 'Undo', run: () => onChange(value) })
   }
   return (
-    <div className="rounded-[14px] border border-fg/10 bg-page/40 p-3">
+    <div className="rounded-[14px] border edge-10 bg-page/40 p-3">
       {label && <p className="m-0 mb-2 text-[12.5px] font-medium text-text-main">{label}</p>}
       {value ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-          <button type="button" onClick={() => setZoom(true)} title="Preview larger" className="group relative w-full shrink-0 cursor-zoom-in overflow-hidden rounded-[10px] border border-fg/10 sm:w-[168px]">
+          <button type="button" onClick={() => setZoom(true)} title="Preview larger" className="group relative w-full shrink-0 cursor-zoom-in overflow-hidden rounded-[10px] border edge-10 sm:w-[168px]">
             <Thumb src={value} className="aspect-[4/3] w-full" />
             <span className="absolute inset-0 grid place-items-center bg-black/0 text-[12px] font-medium text-white opacity-0 transition group-hover:bg-black/35 group-hover:opacity-100">Preview larger</span>
             {kind === 'image' && <img src={value} alt="" className="hidden" onLoad={(e) => setMeta(`${e.currentTarget.naturalWidth} × ${e.currentTarget.naturalHeight}`)} />}
@@ -768,7 +864,7 @@ export function MediaField({
         </div>
       ) : (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="grid aspect-[4/3] w-full shrink-0 place-items-center rounded-[10px] border border-dashed border-fg/20 text-text-sub-2 sm:w-[168px]">
+          <div className="grid aspect-[4/3] w-full shrink-0 place-items-center rounded-[10px] border border-dashed edge-20 text-text-sub-2 sm:w-[168px]">
             <Icon name={kindWanted === 'video' ? 'video' : 'image'} className="size-6 opacity-60" />
           </div>
           <div className="min-w-0 flex-1">

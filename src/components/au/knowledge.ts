@@ -1,17 +1,13 @@
-import { EMAIL } from '../../content/contact'
-import { PROJECTS } from '../../content/projects'
-
 /*
-  What AU knows about Aurel. Shared by the chat panel (enquiry form choices) and AU's server (server/au.ts), which
-  gives these facts to the model as its only source about Aurel. Everything is taken from the site, so AU never
-  offers a service, project, price or client the site doesn't show. When the site changes, change this with it:
+  Aurel's services as AU describes them. Shared by AU's server (server/au.ts: the service names AU may suggest) and AU's
+  knowledge (server/auKnowledge.ts, which adds the published portfolio, Works and contact details from the site's own
+  content). Taken from the site, so AU never offers a service the site doesn't show. When these pages change, change
+  this with them:
 
-    Positioning           AboutPage.tsx, the hero and "Two disciplines, one philosophy"
     Studio services       StudioPage.tsx, "What we do" (SERVICES)
     Engineering services  EngineeringPage.tsx, capabilities, and the About page (load calculation)
-    Projects              content/projects.ts (read directly below)
-    Approach              the process steps on StudioPage.tsx and EngineeringPage.tsx
-    Contact               content/contact.ts
+
+  No imports: AU's server function imports this file and runs as a native ES module on Vercel.
 */
 
 export const STUDIO_SERVICES = [
@@ -34,32 +30,9 @@ export const ENGINEERING_SERVICES = [
   { name: 'On-site execution', text: 'Bringing engineering plans to life through coordinated installation, practical implementation, and attention to every detail.' },
 ] as const
 
-/** The choices in the enquiry form's "Service" field; AU's server may suggest one of these. */
+/** The service AU may name as the best match for a visitor (server/au.ts). */
 export const SERVICE_CHOICES = [
   ...STUDIO_SERVICES.map((s) => `Aurel Studio · ${s.name}`),
   ...ENGINEERING_SERVICES.map((s) => `Aurel Engineering · ${s.name}`),
   'Not sure yet',
 ]
-
-export const TIMELINES = ['As soon as possible', 'Within 3 months', '3 to 6 months', 'Flexible'] as const
-
-/** Aurel, as facts the model may rely on. Nothing outside this is known to be true. */
-export const AU_FACTS = `ABOUT AUREL
-Aurel Technologies brings design, engineering and thoughtful problem-solving together through two practices: Aurel Studio and Aurel Engineering. Its belief: better questions lead to better outcomes. It doesn't build for the sake of building; it works to understand deeply, think critically and create things that matter. Studio and Engineering look at problems from different sides but share the same habits: understand first, decide deliberately, and get the details right.
-
-AUREL STUDIO: the products, interfaces, identities and experiences people interact with.
-${STUDIO_SERVICES.map((s) => `- ${s.name}: ${s.text}`).join('\n')}
-Studio process: understand the problem (who it is for, what they are trying to do, what is in their way); find the right direction (explore more than one answer, sketch quickly); design and refine (real screens, flows and systems, tested against the problem); deliver with purpose (organised files, documented decisions and a clear handover).
-
-AUREL ENGINEERING: the systems, technical planning and electrical designs that help buildings work as intended.
-${ENGINEERING_SERVICES.map((s) => `- ${s.name}: ${s.text}`).join('\n')}
-Engineering process: understand the requirements (what the building is for, how each space is used); plan the system (circuits, loads, where everything begins); develop the design (precise drawings, every fitting placed); review and refine the deliverable; on-site execution.
-
-PUBLISHED WORK (the only projects AU may mention)
-${PROJECTS.map((p) => `- ${p.title} (${p.discipline === 'studio' ? 'Aurel Studio' : 'Aurel Engineering'}; ${p.type})${p.summary ? `: ${p.summary}` : ''} Page: ${p.href}`).join('\n')}
-The Works page (/works) also shows smaller pieces: app screens, website and brand work, and engineering drawings.
-
-NOT PUBLISHED ANYWHERE: prices or rates, fixed timelines, client names or testimonials beyond the site, team size, locations, and any service not listed above (for example software maintenance contracts, marketing campaigns or hosting).
-
-CONTACT
-Email: ${EMAIL}. Visitors can start a project on the "Start a project" page (/start): guided questions or a direct brief, which they can send to the team. You can turn this conversation into that enquiry with the "enquiry" button.`

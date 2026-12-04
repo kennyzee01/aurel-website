@@ -5,7 +5,9 @@ import { PlanLoupe, SheetLoupe, type Focus, type Sheet } from '../components/Eng
 import { DivisionHero, FeatureIndex, PageShell, ProcessNarrative, SectionHead, wrap, type FeatureItem } from '../components/PageKit'
 import { DIVISIONS } from '../sections/DivisionShowcase'
 import { SelectedWork, type WorkItem } from '../sections/SelectedWork'
-import { DISCIPLINES, findProject, projectsFor, type EngineeringService, type Project } from '../content/projects'
+import { DISCIPLINES, findProject, type Project } from '../content/projects'
+import { PORTFOLIO_FILTERS } from '../content/filters'
+import { caseStudiesFor } from '../content/portfolio'
 import { PageSections, S } from '../cms/Sections'
 
 const ACCENT = DISCIPLINES.engineering.accent
@@ -139,8 +141,11 @@ const STEPS = [
   { title: 'On-site execution.', text: 'Bringing engineering plans to life through coordinated installation, practical implementation, and attention to every detail.' },
 ]
 
-/** Engineering projects with a detailed case study, in the order of content/projects.ts. */
-const WORK = projectsFor('engineering').filter((p): p is Project & { engineering: NonNullable<Project['engineering']> } => Boolean(p.engineering))
+/**
+ * Engineering projects with a published case study, in the portfolio's display order (content/portfolio.ts). A project
+ * on the shared template (added in the admin, without a drawing-set study) is listed by its own card image and type.
+ */
+const WORK = caseStudiesFor('engineering').map((x): Project & { engineering: NonNullable<Project['engineering']> } => ({ ...x.project, engineering: x.project.engineering ?? { services: [], documentation: [] } }))
 
 /** The card's picture: the residence the drawing serves, giving way to the drawing itself on hover or focus. */
 function WorkMedia({ p }: { p: (typeof WORK)[number] }) {
@@ -173,20 +178,16 @@ function WorkMedia({ p }: { p: (typeof WORK)[number] }) {
   )
 }
 
-/** Services that stay on the projects (and their labels) but are not offered as a filter. */
-const NOT_FILTERS: EngineeringService[] = ['Lighting & power']
-
 /**
- * Engineering work for the shared Selected Work section. Filters are built from the projects' own services, so only
- * categories with work in them appear.
+ * Engineering work for the shared Selected Work section. Its filters are the Engineering filters managed in the admin
+ * (content/filters.ts); a project sits under those in its `categories`. Its services stay on its label.
  */
-const ENGINEERING_FILTERS: string[] = [...new Set(WORK.flatMap((p) => p.engineering.services))].filter((s) => !NOT_FILTERS.includes(s))
 const ENGINEERING_ITEMS: WorkItem[] = WORK.map((p, i) => ({
   key: p.slug,
-  filters: p.engineering.services,
+  filters: p.categories,
   media: <WorkMedia p={p} />,
   card: {
-    label: `Project ${String(i + 1).padStart(2, '0')} — ${p.engineering.services.join(' · ')}`,
+    label: `Project ${String(i + 1).padStart(2, '0')} — ${p.engineering.services.join(' · ') || p.type}`,
     title: p.title,
     description: p.summary ?? '',
     tags: p.deliverables ?? [],
@@ -254,7 +255,7 @@ export function EngineeringPage() {
             label="Engineering work"
             title="The drawing is where the thinking shows."
             intro="Every line on a good drawing is a decision. Open a project to follow its circuits through the building, from the first sketch to the finished plan."
-            filters={ENGINEERING_FILTERS}
+            filters={PORTFOLIO_FILTERS.engineering}
             items={ENGINEERING_ITEMS}
           />
         </S>

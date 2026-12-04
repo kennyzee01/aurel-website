@@ -39,3 +39,29 @@ export function embedOf(src: string): Embed | null {
   }
   return null
 }
+
+/**
+ * A YouTube or Vimeo player address with the given playback. Autoplay is only honoured muted by browsers, so an
+ * autoplaying embed is always muted.
+ */
+export function embedUrl(e: Embed, pb: { autoplay?: boolean; loop?: boolean; muted?: boolean; controls?: boolean }) {
+  const muted = pb.muted || pb.autoplay
+  const q = new URLSearchParams()
+  if (e.provider === 'youtube') {
+    q.set('rel', '0')
+    q.set('playsinline', '1')
+    if (pb.autoplay) q.set('autoplay', '1')
+    if (muted) q.set('mute', '1')
+    if (pb.loop) {
+      q.set('loop', '1')
+      q.set('playlist', e.id)
+    }
+    if (pb.controls === false) q.set('controls', '0')
+  } else {
+    if (pb.autoplay) q.set('autoplay', '1')
+    if (muted) q.set('muted', '1')
+    if (pb.loop) q.set('loop', '1')
+    if (pb.controls === false) q.set('controls', '0')
+  }
+  return `${e.embed}?${q}`
+}

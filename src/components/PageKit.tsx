@@ -318,9 +318,10 @@ export type FeatureItem = { name: string; text: string; link?: { label: string; 
 
 /**
  * An editorial index: a numbered list of names on one side and a large, sticky preview on the other that follows
- * whichever item is hovered, focused or chosen. On smaller screens each item carries its own preview instead.
+ * whichever item is hovered, focused or chosen. On smaller screens each item carries its own preview instead; without
+ * `inlinePreview`, the one preview is shown there too, above the list.
  */
-export function FeatureIndex({ items, preview, inlinePreview }: { items: FeatureItem[]; preview: (active: number) => ReactNode; inlinePreview: (i: number) => ReactNode }) {
+export function FeatureIndex({ items, preview, inlinePreview }: { items: FeatureItem[]; preview: (active: number) => ReactNode; inlinePreview?: (i: number) => ReactNode }) {
   const [active, setActive] = useState(0)
   return (
     <div className="grid gap-12 lg:grid-cols-12 lg:gap-x-10">
@@ -349,14 +350,14 @@ export function FeatureIndex({ items, preview, inlinePreview }: { items: Feature
                     <img alt="" src="/assets/arrow-dark.svg" className="size-3.5 transition-transform group-hover/link:translate-x-0.5" />
                   </a>
                 )}
-                <div className="mt-6 lg:hidden">{inlinePreview(i)}</div>
+                {inlinePreview && <div className="mt-6 lg:hidden">{inlinePreview(i)}</div>}
               </div>
             </li>
           )
         })}
       </ol>
-      <div aria-live="polite" className="hidden lg:col-span-6 lg:block">
-        <div className="sticky top-28">{preview(active)}</div>
+      <div aria-live={inlinePreview ? 'polite' : undefined} className={inlinePreview ? 'hidden lg:col-span-6 lg:block' : 'max-lg:order-first lg:col-span-6'}>
+        <div className="lg:sticky lg:top-28">{preview(active)}</div>
       </div>
     </div>
   )

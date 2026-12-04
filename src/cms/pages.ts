@@ -26,8 +26,10 @@ export type PageDef = { id: string; label: string; path: string; about?: string;
 
 const shared = ['src/sections/Header.tsx', 'src/sections/Footer.tsx']
 
-const PROJECTS_LINK: SectionLink = { to: 'projects', label: 'Projects', hint: 'Add, remove, reorder or edit the projects shown here.' }
-const STUDIO_CASES_LINK: SectionLink = { to: 'projects/studioCases', label: 'Studio case studies', hint: 'Edit the case studies shown here.' }
+const FILTERS_LINK: SectionLink = { to: 'projects?tab=filters', label: 'Portfolio filters', hint: 'Add, rename, reorder or delete the filters above the projects.' }
+const PROJECTS_LINK: SectionLink = { to: 'projects', label: 'Projects', hint: 'Add, remove, reorder or edit the projects shown here, and choose which have a published case study.' }
+const STUDIO_CASES_LINK: SectionLink = { to: 'projects?tab=studio', label: 'Aurel Studio projects', hint: 'Edit the case studies shown here, their order and which are published.' }
+const ENGINEERING_LINK: SectionLink = { to: 'projects?tab=engineering', label: 'Aurel Engineering projects', hint: 'Edit the case studies shown here, their order and which are published.' }
 
 export const PAGES: PageDef[] = [
   {
@@ -45,16 +47,23 @@ export const PAGES: PageDef[] = [
         files: ['src/sections/Hero.tsx', 'src/components/HeroCursorField.tsx'],
         lists: [{ id: 'heroMessages', label: 'Messages that follow the cursor', hint: 'Short phrases shown near the pointer as visitors move over the hero.' }],
       },
-      { id: 'gallery', label: 'Portfolio gallery', about: 'A scrolling gallery of selected projects.', files: ['src/sections/PortfolioGallery.tsx'], related: [PROJECTS_LINK] },
+      {
+        id: 'gallery',
+        label: 'Project videos',
+        about: 'The six project videos that drift under the hero. Each plays silently on a loop and opens a player with sound.',
+        files: ['src/sections/PortfolioGallery.tsx', 'src/components/ProjectVideoPlayer.tsx'],
+        lists: [{ id: 'portfolioPanels', label: 'Project Videos › Homepage gallery', hint: 'Each project’s name, video and poster. Click one to edit it.' }],
+        related: [PROJECTS_LINK],
+      },
       {
         id: 'showreel',
         label: 'Featured work',
         about: 'The featured project player with its film and project details.',
         files: ['src/sections/Showreel.tsx', 'src/components/NowPlaying.tsx'],
-        lists: [{ id: 'featured', label: 'Featured Studio case studies', hint: 'Which case studies appear here, in order.' }],
+        lists: [{ id: 'featuredWork', label: 'Featured projects', hint: 'Which projects play here, in order, for each division. Open a project to change its film.' }],
         related: [PROJECTS_LINK],
       },
-      { id: 'explorations', label: 'Independent explorations', about: 'Personal and self-initiated projects.', files: ['src/sections/Explorations.tsx'], lists: [{ id: 'explorations', label: 'Explorations' }] },
+      { id: 'explorations', label: 'Independent explorations', about: 'Personal and self-initiated projects.', files: ['src/sections/Explorations.tsx'], lists: [{ id: 'explorations', label: 'Brands', hint: 'Each brand’s name and logo, and which of the two is shown.' }] },
       {
         id: 'studio-reveal',
         label: 'Metrics and Aurel Studio introduction',
@@ -66,7 +75,7 @@ export const PAGES: PageDef[] = [
           { id: 'introCards', label: 'Division introduction cards', hint: 'The cards that introduce Aurel Studio and Aurel Engineering.' },
         ],
       },
-      { id: 'studio-showcase', label: 'Aurel Studio work', about: 'A showcase of Aurel Studio case studies.', files: ['src/sections/DivisionShowcase.tsx'], related: [STUDIO_CASES_LINK] },
+      { id: 'studio-showcase', label: 'Aurel Studio work', about: 'A showcase of Aurel Studio case studies.', files: ['src/sections/DivisionShowcase.tsx'], related: [STUDIO_CASES_LINK, FILTERS_LINK] },
       {
         id: 'engineering-reveal',
         label: 'Studio quote and Aurel Engineering introduction',
@@ -74,7 +83,7 @@ export const PAGES: PageDef[] = [
         files: ['src/components/AurelQuote.tsx', 'src/components/quoteSource.ts'],
         fixed: true,
       },
-      { id: 'engineering-showcase', label: 'Aurel Engineering work', about: 'A showcase of Aurel Engineering projects. Its wording is shared with “Aurel Studio work”.', related: [PROJECTS_LINK] },
+      { id: 'engineering-showcase', label: 'Aurel Engineering work', about: 'A showcase of Aurel Engineering projects. Its wording is shared with “Aurel Studio work”.', related: [ENGINEERING_LINK, FILTERS_LINK] },
       { id: 'sketches-reveal', label: 'Engineering quote and “What it could be”', about: 'A closing quote for Aurel Engineering, then the start of “What it could be”.', fixed: true },
       { id: 'sketches', label: 'What it could be', about: 'Sketches of the kinds of things visitors could bring to Aurel.', files: ['src/sections/Sketches.tsx'] },
       { id: 'statement', label: 'Closing statement', about: 'The statement before the testimonials.', files: ['src/sections/Statement.tsx'] },
@@ -83,7 +92,7 @@ export const PAGES: PageDef[] = [
         id: 'footer',
         label: 'Footer',
         about: 'The closing call to action and footer, shown at the bottom of every page.',
-        files: shared,
+        files: [...shared, 'src/components/FooterPhysics.tsx'],
         fixed: true,
         related: [{ to: 'navigation', label: 'Navigation & Footer', hint: 'Edit the footer links, social profiles and legal links.' }],
       },
@@ -97,8 +106,14 @@ export const PAGES: PageDef[] = [
     files: ['src/pages/StudioPage.tsx'],
     sections: [
       { id: 'hero', label: 'Hero', about: 'The opening headline, introduction and buttons.' },
-      { id: 'services', label: 'Services', about: 'What the studio does, each with a preview image.' },
-      { id: 'selected-work', label: 'Selected work', about: 'The studio’s projects and case studies.', files: ['src/sections/SelectedWork.tsx'], related: [STUDIO_CASES_LINK, PROJECTS_LINK] },
+      {
+        id: 'services',
+        label: 'Services',
+        about: 'What the studio does, beside one film that stays the same whichever service is chosen.',
+        files: ['src/sections/ServicesFilm.tsx'],
+        lists: [{ id: 'studioFilm', label: 'Showcase film', hint: 'It plays with sound where the browser allows it, with a sound on/off button.' }],
+      },
+      { id: 'selected-work', label: 'Selected work', about: 'The studio’s projects and case studies.', files: ['src/sections/SelectedWork.tsx'], related: [STUDIO_CASES_LINK, FILTERS_LINK] },
       { id: 'process', label: 'Process', about: 'How the studio works, step by step.' },
       { id: 'way-we-build', label: 'The way we build', about: 'Think, make, refine: how ideas become products.', files: ['src/sections/WayWeBuild.tsx'] },
       { id: 'closing', label: 'Closing quote', about: 'A closing quote before the footer.' },
@@ -113,7 +128,7 @@ export const PAGES: PageDef[] = [
     sections: [
       { id: 'hero', label: 'Hero', about: 'The opening headline, introduction and buttons.' },
       { id: 'capabilities', label: 'Capabilities', about: 'What Aurel Engineering does, with drawings and a walkthrough.' },
-      { id: 'selected-work', label: 'Selected work', about: 'Aurel Engineering projects.', related: [PROJECTS_LINK] },
+      { id: 'selected-work', label: 'Selected work', about: 'Aurel Engineering projects.', related: [ENGINEERING_LINK, FILTERS_LINK] },
       { id: 'process', label: 'Process', about: 'How the engineering work is done, step by step.' },
       { id: 'closing', label: 'Closing quote', about: 'A closing quote before the footer.' },
     ],
@@ -198,6 +213,16 @@ export const PAGES: PageDef[] = [
 
 /** Files whose content appears on every page (the header and footer), and the templates case studies are built from. */
 export const SHARED_FILES = shared
-export const TEMPLATE_FILES = ['src/components/studio/StudioCaseStudy.tsx', 'src/pages/CaseStudyPage.tsx', 'src/pages/EngineeringCaseStudy.tsx', 'src/components/CaseStudyKit.tsx', 'src/components/PageKit.tsx']
+export const TEMPLATE_FILES = [
+  'src/components/studio/StudioCaseStudy.tsx',
+  'src/pages/CaseStudyPage.tsx',
+  'src/pages/EngineeringCaseStudy.tsx',
+  'src/components/CaseStudyKit.tsx',
+  'src/components/PageKit.tsx',
+  'src/components/RelatedProjects.tsx',
+  'src/components/CaseFilm.tsx',
+  'src/components/Lightbox.tsx',
+  'src/components/BoardBreakdown.tsx',
+]
 
 export const pageForPath = (path: string) => PAGES.find((p) => p.path === path)

@@ -37,9 +37,10 @@ export const grouby: StudioCase = {
     title: 'Grouby — Aurel Studio case study',
     description: 'Grouby: a grocery app that matches busy buyers with verified personal shoppers, with prices agreed before payment. A product design case study by Aurel Studio.',
   },
-  theme: { ink: '#2E332F', accent: '#26AE60', onAccent: '#08240F', deep: '#15231A', soft: '#F2F8F3', tint: '#E5F3EA' },
+  theme: { ink: '#2E332F', accent: '#26AE60', onAccent: '#08240F', deep: '#15231A', soft: '#F2F8F3', tint: '#E5F3EA' , display: { family: 'Plus Jakarta Sans', weight: 700, tracking: '-0.045em' }},
   category: 'Product design',
   card: { name: 'hero-home', w: 1600, h: 1571, widths: [900, 1600], alt: '' },
+  video: { src: '/assets/studio/grouby/grouby-film-720.mp4', poster: '/assets/studio/grouby/grouby-film-poster.jpg' },
   attribution: 'Designed by Pelumi Kehinde · Aurel Studio',
   hero: {
     number: 'Case study — Grouby',
@@ -53,6 +54,12 @@ export const grouby: StudioCase = {
       ['Tools', 'Figma, Miro, Photoshop, Google Forms'],
     ],
     main: { name: 'hero-home', w: 1600, h: 1571, widths: [900, 1600], alt: 'The Grouby buyer home screen on an iPhone, shown at an angle: categories, Reorder Groceries and All products.' },
+    // Art direction: food first. The market the shopper buys from (the project's own produce photograph), with the
+    // buyer's route through the app standing in it: a category, home, and the order on its way.
+    // The Fruits screen on a phone on a kitchen table, beside a coffee (Pexels photo 7657608, Pexels licence; screen
+    // mapped in). The earlier opening stood three framed phones over a market photograph, cropped under the title.
+    layout: 'photo',
+    backdrop: { name: 'photo-market', w: 1653, h: 2145, widths: [900, 1600], alt: 'The Grouby Fruits screen on a phone on a kitchen table, beside a shopping notepad and a mesh bag of fresh vegetables.' },
     second: { name: 'hero-meat', w: 1000, h: 1959, widths: [500, 1000], alt: 'The Meat category on a second iPhone: beef cuts, whole chicken and turkey, with prices per kilo.' },
   },
   sections: [
@@ -94,7 +101,6 @@ export const grouby: StudioCase = {
         { name: 'photo-confused', w: 1600, h: 1205, widths: [800, 1600], alt: 'A man in a supermarket aisle, hand on his head, unsure what to pick.' },
         { name: 'photo-produce', w: 1600, h: 1066, widths: [800, 1600], alt: 'A woman choosing fresh vegetables at a market stall.' },
       ],
-      caption: 'Photography from the original Grouby presentation.',
       closing: 'Grouby’s answer: *a verified person does the shopping, and the price is agreed before you pay.*',
     },
     {
@@ -109,7 +115,7 @@ export const grouby: StudioCase = {
         {
           q: 'On a scale of 1–5, how stressful is your grocery shopping experience?',
           results: [['3, moderately stressful', 45], ['4, very stressful', 25], ['5, extremely stressful', 15]],
-          note: 'The remaining 15% chose 1 or 2; the chart doesn’t label the split.',
+          note: 'The remaining 15% chose 1 or 2.',
         },
         { q: 'Would you trust a personal shopper to shop on your behalf if verified?', results: [['Yes', 65], ['Maybe', 20], ['No', 15]] },
         { q: 'How important is price negotiation to you when shopping for groceries?', results: [['Very important', 55], ['Somewhat important', 30], ['Not important', 15]] },
@@ -119,10 +125,10 @@ export const grouby: StudioCase = {
         {
           q: 'Which payment method would you prefer for such a service?',
           results: [['Debit card', 45], ['Bank transfer', 45]],
-          note: 'The remaining 10% is split between a wallet system and USSD; the chart doesn’t label the split.',
+          note: 'The remaining 10% is split between a wallet system and USSD.',
         },
       ],
-      note: 'Shares of survey respondents, as published in the original case study.',
+      note: 'Share of survey respondents.',
     },
     {
       kind: 'personas',
@@ -293,7 +299,6 @@ export const grouby: StudioCase = {
         { name: 'Red', hex: '#DE0427', role: 'Logo on brand applications' },
         { name: 'Yellow', hex: '#F5C001', role: 'Palette' },
       ],
-      colourNote: 'Values are sampled from the palette in the original presentation, so they are close readings rather than formal specifications.',
       type: { family: 'Plus Jakarta Sans', stack: "'Plus Jakarta Sans', sans-serif", text: 'Set in bold and regular weights across a scale from 64 down to 12 pt, from onboarding headlines to the smallest order details.' },
       applications: [
         { image: { name: 'brand-tote', w: 1400, h: 1268, widths: [800, 1400], alt: 'A black Grouby tote bag with the logo in red, on a green background.' }, label: 'Tote bag' },

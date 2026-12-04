@@ -1,29 +1,44 @@
 @import "tailwindcss";
 
-/* `dark:` utilities follow the theme attribute (theme.ts), not the system preference. */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/*
+  CMS content (drafts, history, the published document, uploads) is data, not styling: Tailwind must not scan it for
+  class names. Otherwise a media path in it can end up in the generated CSS, and the dev server fails once that file
+  is deleted.
+*/
+@source not "../cms";
+@source not "../public";
+
+/* `dark:` utilities follow the theme attribute (theme.ts), not the system preference, and stay off inside a light scope. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *):not(:where([data-theme="light"], [data-theme="light"] *)));
 
 /*
   "Duhit" is the display face used for the AUREL wordmark in the design.
-  It is not on Google Fonts: drop the licensed file at public/fonts/Duhit-Regular.woff2
-  and it will be picked up. Until then, Playfair Display is used as a stand-in.
+  It is not on Google Fonts and the free download is personal-use only: drop the commercially licensed file at
+  public/fonts/Duhit-Regular.woff2 and uncomment the rule below. Until then, Playfair Display is used as a stand-in
+  (with the rule active and no file, the site's fallback page is fetched as the font on every page load).
 */
-@font-face {
+/* @font-face {
   font-family: "Duhit";
   src: url("/fonts/Duhit-Regular.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
-}
+} */
 
 /*
   Theme. Light is the original palette, unchanged. Dark swaps the same roles, it does not invert the page:
     --c-page     the page itself                 --c-surface  full-width sections that sat on white
     --c-card     cards, pills and inputs          --c-fg       text and the base of every hairline
     --c-deep     the "dark" blocks (active chips, inverse cards)
+    --c-field    inputs (sunk below the card in dark)  --c-dialog   dialogs, so they stand off the dimmed page
+  Hairlines and light tints scale with the theme: edge-10 / shade-5 are exactly border-fg/10 / bg-fg/5 in light, and
+  stronger in dark (--edge-k, --shade-k), where a 10% white line on navy all but disappears.
   Utilities (bg-page, bg-surface, bg-card, text-text-main, border-fg/10 …) read these through @theme, so a theme change
   is one attribute on <html> (see theme.ts). Illustration colours follow --iso-* / --ep-* below.
+  A subtree with data-theme="light" keeps the light palette whatever the page's theme (the bespoke case studies,
+  whose brand colours are drawn for light). The utilities are `@theme inline`, so they read these tokens where they're used.
 */
-:root {
+:root,
+[data-theme="light"] {
   color-scheme: light;
   --c-page: #f6f6ff;
   --c-surface: #ffffff;
@@ -46,6 +61,12 @@
   --c-panel-hover: #f4f1f8;
   --wash-studio: #f8f3f9;
   --wash-eng: #f2f9f2;
+  --c-field: #ffffff;
+  --c-dialog: #f6f6ff;
+  --c-danger: #e22020;
+  --c-checker: transparent;
+  --edge-k: 1;
+  --shade-k: 1;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -70,9 +91,15 @@
   --c-panel-hover: #141a3a;
   --wash-studio: #161029;
   --wash-eng: #08180f;
+  --c-field: #090f25;
+  --c-dialog: #0b1129;
+  --c-danger: #ff6b6b;
+  --c-checker: #565d7a; /* mid-tone, so dark and white transparent media both show */
+  --edge-k: 2.2;
+  --shade-k: 1.6;
 }
 
-@theme {
+@theme inline {
   /* Figma variables (ARL/*) */
   --color-text-main: var(--c-fg);
   --color-text-sub-1: var(--c-sub1);
@@ -93,6 +120,9 @@
   --color-navy: var(--c-navy);
   --color-logo-navy: var(--c-logo);
   --color-indigo: var(--c-indigo);
+  --color-field: var(--c-field);
+  --color-dialog: var(--c-dialog);
+  --color-danger: var(--c-danger);
   --color-muted: #b3b3b3;
   --color-lilac: #a6a6ff;
 
@@ -109,6 +139,19 @@
   --font-mono: "Geist Mono", ui-monospace, monospace;
   --font-display: "Duhit", "Playfair Display", Georgia, serif;
   --font-jakarta: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+}
+
+/* Theme-scaled hairlines (border colour) and tints (background), in percent of --c-fg: edge-15, hover:edge-30, shade-5. */
+@utility edge-* {
+  border-color: color-mix(in oklab, var(--c-fg) min(100%, calc(--value(number) * var(--edge-k) * 1%)), transparent);
+}
+@utility shade-* {
+  background-color: color-mix(in oklab, var(--c-fg) min(100%, calc(--value(number) * var(--shade-k) * 1%)), transparent);
+}
+/* The transparency checkerboard behind media previews (size it with bg-[length:…]). */
+@utility checker {
+  background-color: var(--c-checker);
+  background-image: repeating-conic-gradient(#0000 0 25%, #8881 0 50%);
 }
 
 html {
@@ -1689,41 +1732,22 @@ article:focus-within .ew-media .ew-hint-b {
   }
 }
 
-/* Sound toggle (SoundToggle.tsx): off is a flat line of dots, on is four bars that breathe. */
-.sd-bar {
-  y: 7px;
-  height: 2px;
-  transition:
-    y 300ms cubic-bezier(0.3, 0, 0.1, 1) calc(var(--i) * 30ms),
-    height 300ms cubic-bezier(0.3, 0, 0.1, 1) calc(var(--i) * 30ms);
+/* Sound toggle (SoundToggle.tsx): the waves show when sound is on, the cross when it is off; a quick fade between. */
+.sd-on,
+.sd-off {
+  transition: opacity 200ms ease;
 }
-.sd[data-on] .sd-bar {
-  --h: 8px;
-  y: 4px;
-  height: 8px;
-}
-.sd[data-on] .sd-bar:nth-child(1) { y: 5px; height: 6px; }
-.sd[data-on] .sd-bar:nth-child(2) { y: 2px; height: 12px; }
-.sd[data-on] .sd-bar:nth-child(3) { y: 3.5px; height: 9px; }
-.sd[data-on] .sd-bar:nth-child(4) { y: 5.5px; height: 5px; }
-@media (prefers-reduced-motion: no-preference) {
-  .sd[data-on] .sd-bar {
-    animation: sd-breathe 1.8s ease-in-out calc(var(--i) * -0.35s) infinite;
-    transform-origin: center;
-    transform-box: fill-box;
-  }
-}
-@keyframes sd-breathe {
-  50% {
-    scale: 1 0.55;
-  }
+.sd:not([data-on]) .sd-on,
+.sd[data-on] .sd-off {
+  opacity: 0;
 }
 
 /*
   Illustration palettes. Engineering plan (--ep-*) and the isometric kit (--iso-*, see iso.tsx) read their colours from
   here, so a drawing follows the theme without a second copy of it. Light is each drawing exactly as drawn.
 */
-:root {
+:root,
+[data-theme="light"] {
   --ep-paper: #ffffff;
   --ep-floor: #f7f8fb;
   --ep-wall: #001756;
@@ -1998,4 +2022,56 @@ article:focus-within .ew-media .ew-hint-b {
 .intro-ambient {
   mask-image: linear-gradient(to bottom, transparent 0, #000 35%, #000 65%, transparent 100%);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 35%, #000 65%, transparent 100%);
+}
+
+/* Project video player (components/ProjectVideoPlayer.tsx): thin seek and volume sliders on the dark viewer. */
+.video-range {
+  --fill: 0%;
+  --track: linear-gradient(to right, #fff var(--fill), rgb(255 255 255 / 0.22) var(--fill));
+}
+.video-range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--track);
+}
+.video-range::-moz-range-track {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--track);
+}
+.video-range::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -5.5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+}
+.video-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+.video-range:focus-visible {
+  outline: 2px solid #06b211;
+  outline-offset: 2px;
+}
+
+/* Homepage project videos: the preview fades in over its poster once it is actually playing. */
+.panel-video {
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.panel-video[data-playing] {
+  opacity: 1;
+}
+
+/* Studio case studies: the project's display typeface for headings (theme.display). Unlayered, so it wins over the
+   utilities' font and tracking. */
+main[data-cs-font] :is(h1, h2, h3) {
+  font-family: var(--cs-display);
+  font-weight: var(--cs-weight);
+  letter-spacing: var(--cs-track);
 }

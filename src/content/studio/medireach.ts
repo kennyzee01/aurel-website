@@ -33,7 +33,7 @@ export const medireach: StudioCase = {
     title: 'MediReach — Aurel Studio case study',
     description: 'MediReach: a digital pharmacy that makes medication access simple, safe and inclusive for elderly users, caregivers and busy professionals. A UX case study by Aurel Studio.',
   },
-  theme: { ink: '#141522', accent: '#546FFF', onAccent: '#FFFFFF', deep: '#141522', soft: '#F6F8FF', tint: '#E9EDFF' },
+  theme: { ink: '#141522', accent: '#546FFF', onAccent: '#FFFFFF', deep: '#141522', soft: '#F6F8FF', tint: '#E9EDFF' , display: { family: 'Plus Jakarta Sans', weight: 700, tracking: '-0.045em' }},
   category: 'Product design',
   card: phone('home', ''),
   attribution: 'Designed by Pelumi Kehinde · Aurel Studio',
@@ -49,6 +49,8 @@ export const medireach: StudioCase = {
       ['Process', 'Research to test and refine'],
     ],
     main: S.home,
+    // Art direction: a pharmacy app: its home screen, alone and calm, on the deep ground.
+    layout: 'stage',
     second: S.tracking,
   },
   sections: [
@@ -67,6 +69,17 @@ export const medireach: StudioCase = {
         ['Primary goal', 'Make access to medications easier, safer and more inclusive for users who cannot physically visit pharmacies'],
       ],
       visual: { screens: [S.home, S.upload, S.tracking], caption: 'Home, prescription upload and delivery tracking.', bg: '#E9EDFF' },
+    },
+    // A photographed moment: the real screen in a real scene (Pexels photo, Pexels licence; screen mapped in).
+    {
+      kind: 'showcase',
+      layout: 'feature',
+      flip: true,
+      tone: 'soft',
+      label: 'Home',
+      title: 'A pharmacy, *within reach.*',
+      body: 'Live drug availability, verified pharmacies, prescription uploads and tracked doorstep delivery, all starting from one calm home screen.',
+      shots: [{ name: 'photo-hand', w: 1600, h: 2400, widths: [900, 1600], alt: 'The MediReach home screen on a phone held against a pale grey wall.' }],
     },
     {
       kind: 'statement',
@@ -106,7 +119,7 @@ export const medireach: StudioCase = {
         { q: 'What features would make you trust an online pharmacy app more?', results: [['Verified pharmacy badge', 40], ['Transparent prescription validation', 25], ['Real-time delivery tracking', 20], ['Customer reviews and ratings', 15]] },
         { q: 'How important are reminders and updates about prescriptions, refills and orders?', results: [['Very important', 55], ['Important', 30], ['Somewhat important', 15]] },
       ],
-      note: 'Interview results as published in the original case study.',
+      note: 'Results from user interviews.',
       insights: [
         'Trust and security is the biggest barrier (30%).',
         'Delivery speed outweighs cost (20%).',
@@ -128,7 +141,6 @@ export const medireach: StudioCase = {
         { name: 'Local online pharmacy', cells: [false, false, false, false, 'Partial', false, false] },
         { name: 'MediReach (proposed)', cells: [true, true, true, 'Voice, large buttons, caregiver mode', true, true, true] },
       ],
-      note: 'As recorded in the original competitive analysis.',
     },
     {
       kind: 'priorities',
@@ -231,7 +243,6 @@ export const medireach: StudioCase = {
         { name: 'Ink', hex: '#141522', role: 'Text' },
         { name: 'Background', hex: '#F6F8FF', role: 'Backgrounds' },
       ],
-      colourNote: 'As published in the original style guide. Roles are as seen in the screens.',
       type: { family: 'Plus Jakarta Sans', stack: "'Plus Jakarta Sans', sans-serif", text: 'Used across every screen, from headings to labels.' },
     },
     {

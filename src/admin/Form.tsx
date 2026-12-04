@@ -328,7 +328,7 @@ export function JsonField({ name, value, onChange, depth = 0, label, restore }: 
       return (
         <Field label={title}>
           <span className="flex max-w-[280px] items-center gap-2">
-            <input type="color" value={isColour(value) && value.length === 7 ? value : '#ffffff'} onChange={(e) => onChange(e.target.value)} className="h-9 w-11 shrink-0 cursor-pointer rounded-[8px] border border-fg/15 bg-card p-1" aria-label={`${title}: pick a colour`} />
+            <input type="color" value={isColour(value) && value.length === 7 ? value : '#ffffff'} onChange={(e) => onChange(e.target.value)} className="h-9 w-11 shrink-0 cursor-pointer rounded-[8px] border edge-15 bg-card p-1" aria-label={`${title}: pick a colour`} />
             <input value={value} onChange={(e) => onChange(e.target.value)} className={cx(inputCls, 'font-mono text-[13px]')} placeholder="#ffffff" />
           </span>
         </Field>
@@ -386,7 +386,7 @@ export function JsonField({ name, value, onChange, depth = 0, label, restore }: 
     )
     if (depth === 0) return body
     return (
-      <fieldset className="m-0 min-w-0 rounded-[14px] border border-fg/10 p-4">
+      <fieldset className="m-0 min-w-0 rounded-[14px] border edge-10 p-4">
         <legend className="px-1 text-[12.5px] font-semibold text-text-main">{title}</legend>
         {body}
       </fieldset>
@@ -468,12 +468,12 @@ function JsonList({ name, label, value, onChange }: { name: string; label?: stri
           Add {one}
         </Btn>
       </div>
-      {!value.length && <p className="m-0 rounded-[12px] border border-dashed border-fg/15 px-4 py-4 text-center text-[12.5px] text-text-sub-2">Nothing here yet. Use “Add {one}” to add the first one.</p>}
+      {!value.length && <p className="m-0 rounded-[12px] border border-dashed edge-15 px-4 py-4 text-center text-[12.5px] text-text-sub-2">Nothing here yet. Use “Add {one}” to add the first one.</p>}
       <ol className="m-0 list-none space-y-2 p-0">
         {value.map((item, i) => {
           const thumb = scalar || pairs ? '' : firstMedia(item, slug)
           return (
-            <li key={i} className="rounded-[12px] border border-fg/10 bg-card">
+            <li key={i} className="rounded-[12px] border edge-10 bg-card">
               <div className="flex items-center gap-1 px-2 py-1.5">
                 {scalar ? (
                   <div className="min-w-0 flex-1">
@@ -490,7 +490,7 @@ function JsonList({ name, label, value, onChange }: { name: string; label?: stri
                     ))}
                   </div>
                 ) : (
-                  <button type="button" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-[8px] px-1 py-1 text-left text-[13px] text-text-main hover:bg-fg/[0.03]">
+                  <button type="button" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-[8px] px-1 py-1 text-left text-[13px] text-text-main hover:shade-3">
                     <span className="w-6 shrink-0 text-center font-mono text-[11px] text-text-sub-2">{i + 1}</span>
                     {thumb && <Thumb src={thumb} fit="cover" className="h-10 w-14 shrink-0 rounded-[6px]" />}
                     <span className="min-w-0 flex-1 truncate">{summary(item)}</span>
@@ -511,7 +511,7 @@ function JsonList({ name, label, value, onChange }: { name: string; label?: stri
                 </Btn>
               </div>
               {!scalar && !pairs && open === i && (
-                <div className="border-t border-fg/10 p-4">
+                <div className="border-t edge-10 p-4">
                   <JsonField name={name} value={item} depth={0} onChange={(nv) => onChange(value.map((x, k) => (k === i ? nv : x)))} />
                 </div>
               )}

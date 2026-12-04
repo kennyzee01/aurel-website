@@ -164,8 +164,12 @@ const COLLECTION_PLACES: Record<string, Place> = {
   introCards: { label: 'Homepage › Division introduction cards', to: 'pages/home/studio-reveal' },
   explorations: { label: 'Homepage › Independent explorations', to: 'pages/home/explorations' },
   heroMessages: { label: 'Homepage › Hero', to: 'pages/home/hero' },
-  featured: { label: 'Homepage › Featured work', to: 'pages/home/showreel' },
+  featuredWork: { label: 'Homepage › Featured work', to: 'projects?tab=featured' },
+  portfolioPanels: { label: 'Project Videos › Homepage gallery', to: 'videos?tab=gallery' },
+  portfolioFilters: { label: 'Projects › Filters', to: 'projects?tab=filters' },
+  studioFilm: { label: 'Studio › Services › Showcase film', to: 'pages/studio/services' },
   site: { label: 'Navigation & Footer', to: 'navigation' },
+  sound: { label: 'Site Settings › Sound & audio', to: 'settings' },
 }
 
 const itemTitle = (item: unknown) => {
@@ -176,6 +180,6 @@ const itemTitle = (item: unknown) => {
 export function placeOfItem(collectionId: string, index: number, item: unknown): Place {
   if (COLLECTION_PLACES[collectionId]) return COLLECTION_PLACES[collectionId]
   const o = (item ?? {}) as Record<string, unknown>
-  const name = collectionId === 'studioCases' ? 'Studio case study' : collectionId === 'works' ? 'Works gallery' : 'Project'
-  return { label: `${name} › ${itemTitle(item)}`, to: `projects/${collectionId}/${encodeURIComponent(String(o.slug ?? o.id ?? index))}` }
+  if (collectionId === 'works') return { label: `Works gallery › ${itemTitle(item)}`, to: `projects/works/${encodeURIComponent(String(o.id ?? index))}` }
+  return { label: `Project › ${itemTitle(item)}`, to: `projects/edit/${encodeURIComponent(String(o.slug ?? index))}` }
 }

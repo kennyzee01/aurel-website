@@ -32,9 +32,6 @@ const CLOUDS = [
 ].join(', ')
 const CLOUD_MASK = 'linear-gradient(to bottom, transparent, #000 8%, #000 55%, transparent)'
 
-
-  "group relative inline-flex min-h-11 items-center pb-1 transition-colors duration-300 hover:text-indigo focus-visible:text-indigo focus-visible:outline-none after:absolute after:inset-x-0 after:bottom-2 after:h-px after:origin-left after:scale-x-0 after:bg-indigo after:transition-transform after:duration-500 after:ease-[cubic-bezier(0.2,0,0,1)] before:absolute before:inset-x-0 before:bottom-2 before:h-px before:bg-fg/20 hover:after:scale-x-100 focus-visible:after:scale-x-100 xl:min-h-0 xl:bottom-0 xl:pb-[6px] xl:before:bottom-0 xl:after:bottom-0"
-
 /**
  * The photo seen through an "A"-shaped window, laid out in a 660.937 × 525 design box (wrap it in ScaledArt).
  * The window is the Aurel mark's own two paths as a vector mask, so its edges stay crisp at any size or pixel density.

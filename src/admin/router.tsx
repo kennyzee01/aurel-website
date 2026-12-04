@@ -116,7 +116,7 @@ export function BackLink({ to, label }: { to: string; label: string }) {
         e.preventDefault()
         goBack(to)
       }}
-      className="group mb-5 inline-flex min-h-9 items-center gap-2 rounded-[10px] py-1.5 pr-3 pl-2 text-[13px] font-medium text-text-sub-1 transition-colors hover:bg-fg/[0.05] hover:text-text-main focus-visible:outline-2 focus-visible:outline-indigo"
+      className="group mb-5 inline-flex min-h-9 items-center gap-2 rounded-[10px] py-1.5 pr-3 pl-2 text-[13px] font-medium text-text-sub-1 transition-colors hover:shade-5 hover:text-text-main focus-visible:outline-2 focus-visible:outline-indigo"
     >
       <svg viewBox="0 0 20 20" aria-hidden className="size-4 transition-transform group-hover:-translate-x-0.5">
         <path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

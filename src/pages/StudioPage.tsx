@@ -1,71 +1,43 @@
-import { Phone } from '../components/CaseStudyKit'
 import { StudioStack } from '../components/StudioStack'
 import { DivisionHero, FeatureIndex, Media, PageShell, ProcessNarrative, SectionHead, wrap, type FeatureItem } from '../components/PageKit'
-import { DISCIPLINES, STUDIO_CATEGORIES, projectsFor, type Project, type ProjectImage } from '../content/projects'
-import { STUDIO_CASES, caseProject } from '../content/studio'
+import { PORTFOLIO_FILTERS } from '../content/filters'
+import { DISCIPLINES, stageLabel, type Project } from '../content/projects'
+import { caseProject } from '../content/studio'
+import { caseStudiesFor } from '../content/portfolio'
 import type { StudioCase } from '../content/studio/types'
 import { AurelQuote } from '../components/AurelQuote'
 import { WayWeBuild } from '../sections/WayWeBuild'
 import { DIVISIONS } from '../sections/DivisionShowcase'
 import { SelectedWork, type WorkItem } from '../sections/SelectedWork'
+import { ServicesFilm } from '../sections/ServicesFilm'
 import { PageSections, S } from '../cms/Sections'
 
 const ACCENT = DISCIPLINES.studio.accent
 
 /**
- * What the studio does: five services, each with a preview of work that shows it. No links underneath: the
- * services are the content. Remove or reorder entries freely; the layout adapts.
+ * What the studio does. No links underneath: the services are the content. Remove or reorder entries freely; the
+ * layout adapts. Beside them is one film for every service (ServicesFilm, edited in the admin), not a preview each.
  */
-const SERVICES: Array<FeatureItem & { visual: ProjectImage | 'savora-phone'; caption: string }> = [
+const SERVICES: FeatureItem[] = [
   {
     name: 'Product Design',
     text: 'Apps and interfaces shaped around the decisions people actually have to make, from the first flow to high-fidelity screens and prototypes.',
-    visual: 'savora-phone',
-    caption: 'Savora — home screen',
   },
   {
     name: 'Website Design',
     text: 'Websites that explain an offer clearly and give visitors an obvious next step.',
-    visual: {
-      src: '/assets/studio/newcly/hero-1600.webp',
-      alt: 'The Newcly home page: a purple arc over “Speed Meets Perfection in Every Project We Deliver”, Book a Call and See Our Work, and “Why Teams Choose Us” with four linked qualities around the Newcly name.',
-      width: 1600,
-      height: 2208,
-    },
-    caption: 'Newcly — website',
   },
   {
     name: 'Digital Product Development',
     text: 'Designs carried through into working websites and apps, built with the same care as the screens they started from.',
-    visual: {
-      src: '/assets/studio/passpadi-website/laptop-1600.webp',
-      alt: 'The Passpadi landing page on a laptop, with the Passpadi app on a phone beside it.',
-      width: 1600,
-      height: 1494,
-    },
-    caption: 'Passpadi — website and app',
   },
   {
     name: 'Brand Identity',
     text: 'A recognisable voice for a product or business, carried consistently from the logo to the interface.',
-    visual: {
-      src: '/assets/studio/passpadi/sign-1500.webp',
-      alt: 'The Passpadi mark and wordmark on a black lightbox sign against wood slats.',
-      width: 1500,
-      height: 1125,
-    },
-    caption: 'Passpadi — brand identity',
   },
   {
     name: 'Motion & Video',
     text: 'Interface motion and product films that show how something works, and make it feel alive.',
-    visual: {
-      src: '/assets/savora/poster.jpg',
-      alt: "A still from the Savora product film: the Meal Match result screen on a phone.",
-      width: 1280,
-      height: 720,
-    },
-    caption: 'Savora — product film',
   },
 ]
 
@@ -76,17 +48,6 @@ const STEPS = [
   { title: 'Deliver with purpose.', text: 'You receive work that is ready to build and use: organised files, documented decisions and a clear handover.' },
 ]
 
-function ServicePreview({ s, large = false }: { s: (typeof SERVICES)[number]; large?: boolean }) {
-  if (s.visual === 'savora-phone') {
-    return (
-      <div className="absolute inset-0 flex items-center justify-center bg-sv-lavender">
-        <Phone name="home" alt="Savora's home screen: a Meal Match button, a promotional banner, food categories and nearby restaurants." className={large ? 'w-[42%]' : 'w-[46%]'} sizes="(min-width: 1024px) 260px, 45vw" />
-      </div>
-    )
-  }
-  return <Media image={s.visual} sizes="(min-width: 1024px) 45vw, 100vw" />
-}
-
 /**
  * A Studio case study as a Selected Work row, from its own data: name, summary, category, card image and route.
  * Its listed facts are the case study's own (discipline, platform, users, tools); phone screens are shown whole.
@@ -95,12 +56,8 @@ function caseRow(c: StudioCase): { p: Project; facts: Array<[string, string]> } 
   return { p: caseProject(c), facts: c.hero.facts.filter(([k]) => k !== 'Typeface') }
 }
 
-/** Every published Studio project: those in content/projects (Savora), then the case studies, in portfolio order. */
-const STUDIO_WORK = (() => {
-  const own = projectsFor('studio').map((p) => ({ p, facts: undefined }))
-  const cases = STUDIO_CASES.filter((c) => !own.some((o) => o.p.slug === c.slug)).map(caseRow)
-  return [...own, ...cases]
-})()
+/** Every Studio project with a published case study, in the portfolio's display order (content/portfolio.ts). */
+const STUDIO_WORK = caseStudiesFor('studio').map((x) => (x.study ? caseRow(x.study) : { p: x.project, facts: undefined }))
 
 /**
  * Studio work for the shared Selected Work section. Tags are the project's deliverables or, for a case study, its
@@ -114,7 +71,7 @@ const STUDIO_ITEMS: WorkItem[] = STUDIO_WORK.map(({ p, facts }, i) => {
     filters: p.categories,
     media: <Media image={p.image} sizes="(min-width: 1024px) 50vw, 100vw" />,
     card: {
-      label: `Project ${String(i + 1).padStart(2, '0')} — ${p.type}`,
+      label: `Project ${String(i + 1).padStart(2, '0')} — ${[p.type, stageLabel(p.stage)].filter(Boolean).join(' · ')}`,
       title: p.title,
       description: p.summary ?? '',
       tags,
@@ -159,29 +116,7 @@ export function StudioPage() {
                 intro="Every project starts from the same place: the people it is for and the problem in front of them. What we make from there depends on what the problem needs."
               />
               <div className="mt-16 lg:mt-24">
-                <FeatureIndex
-                  items={SERVICES}
-                  preview={(a) => (
-                    <figure className="m-0">
-                      <div className="relative aspect-[4/5] overflow-hidden rounded-[28px] bg-arl-bg">
-                        {SERVICES.map((s, i) => (
-                          <div key={s.name} aria-hidden={i !== a} className={`absolute inset-0 transition-[opacity,scale] duration-700 ease-[cubic-bezier(0.2,0,0,1)] ${i === a ? 'scale-100 opacity-100' : 'scale-[1.03] opacity-0'}`}>
-                            <ServicePreview s={s} large />
-                          </div>
-                        ))}
-                      </div>
-                      <figcaption className="mt-4 flex items-center gap-2 text-[13px] text-text-sub-1">
-                        <span aria-hidden className="size-2 rounded-full" style={{ background: ACCENT }} />
-                        {SERVICES[a].caption}
-                      </figcaption>
-                    </figure>
-                  )}
-                  inlinePreview={(i) => (
-                    <div className="relative aspect-[4/3] overflow-hidden rounded-[18px] bg-arl-bg">
-                      <ServicePreview s={SERVICES[i]} />
-                    </div>
-                  )}
-                />
+                <FeatureIndex items={SERVICES} preview={() => <ServicesFilm />} />
               </div>
             </div>
           </section>
@@ -196,7 +131,7 @@ export function StudioPage() {
             label="Selected work"
             title="The work, and the thinking inside it."
             intro="Each project began with a specific problem. Open a case study to see how the design answers it."
-            filters={STUDIO_CATEGORIES}
+            filters={PORTFOLIO_FILTERS.studio}
             counts
             items={STUDIO_ITEMS}
           />

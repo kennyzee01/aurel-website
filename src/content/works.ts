@@ -29,9 +29,13 @@ type Base = { id: string; title: string; division: Discipline }
 export type WorkItem = (Base & { type: 'single'; image: WorkImage }) | (Base & { type: 'group'; images: WorkImage[]; cover?: WorkImage })
 
 /** The image a work is shown by in the gallery. */
-export const coverOf = (w: WorkItem) => (w.type === 'single' ? w.image : (w.cover ?? w.images[0]))
-/** Every image in a work, in viewing order. */
-export const imagesOf = (w: WorkItem) => (w.type === 'single' ? [w.image] : w.images)
+export const coverOf = (w: WorkItem): WorkImage => (w.type === 'single' ? w.image : (w.cover ?? w.images[0] ?? emptyOf(w)))
+/**
+ * Every image in a work, in viewing order: the work's own gallery only. A collection with no images yet shows its
+ * cover if it has one, or a labelled placeholder, so it is never empty.
+ */
+export const imagesOf = (w: WorkItem): WorkImage[] => (w.type === 'single' ? [w.image] : w.images.length ? w.images : [w.cover ?? emptyOf(w)])
+const emptyOf = (w: WorkItem): WorkImage => ({ width: 4, height: 3, alt: `${w.title}: images to come` })
 
 const SCREEN = { width: 860, height: 1864 }
 
@@ -80,13 +84,6 @@ export const WORKS: WorkItem[] = [
       { src: '/assets/savora/checkout-860.webp', ...SCREEN, alt: 'Savora checkout: the order summary.' },
       { src: '/assets/savora/payment-860.webp', ...SCREEN, alt: 'Savora payment screen.' },
     ],
-  },
-  {
-    id: 'placeholder-dashboard',
-    title: 'Dashboard concept',
-    division: 'studio',
-    type: 'single',
-    image: { width: 1600, height: 1000, alt: 'Placeholder for a dashboard concept.' },
   },
 
   /* Aurel Engineering -------------------------------------------------------------------------------------------- */
